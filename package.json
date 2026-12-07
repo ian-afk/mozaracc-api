@@ -7,6 +7,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
+    "build:deploy": "npm run build && npm run migration:run:prod",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli.js",
     "migration:generate": "npm run build && cross-env-shell \"npm run typeorm -- migration:generate ./src/common/database/migrations/Migration-$npm_config_name -d ./src/common/database/typeorm-dbconfig.ts\"",
