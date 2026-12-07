@@ -8,6 +8,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
       DB_HOST: mariadb
       DB_PORT: 3306
       DB_DATABASE: ${DB_DATABASE:-mozaracc_dev}
