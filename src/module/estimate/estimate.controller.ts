@@ -1,6 +1,16 @@
-import { Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+} from '@nestjs/common';
 
 import { EstimateService } from './estimate.service';
+import { CreateEstimateDto } from './dto/create-estimate.dto';
+import { UpdateEstimateDto } from './dto/update-estimate.dto';
 
 @Controller('estimate')
 export class EstimateController {
@@ -8,8 +18,8 @@ export class EstimateController {
 
   async getAllEstimate() {}
   @Post('create')
-  createEstimate() {
-    const createdEstimate = this.estimateService.create();
+  createEstimate(@Body() createEstimateDto: CreateEstimateDto) {
+    const createdEstimate = this.estimateService.create(createEstimateDto);
     return createdEstimate;
   }
 
@@ -20,19 +30,24 @@ export class EstimateController {
 
   @Get(':id')
   findById(@Param('id') id: string) {
-    const getEstimate = this.estimateService.findOne();
-    return `${getEstimate} ${id}`;
+    const getEstimate = this.estimateService.findOne(id);
+    return getEstimate;
   }
 
   @Patch(':id')
-  updateEstimate(@Param('id') id: string) {
-    const updateEstimate = this.estimateService.update();
-    return `${updateEstimate} ${id}`;
+  async updateEstimate(
+    @Param('id') id: string,
+    @Body() updateEstimateDto: UpdateEstimateDto,
+  ) {
+    const updateEstimate = await this.estimateService.update(id, {
+      ...updateEstimateDto,
+    });
+    return updateEstimate;
   }
 
   @Delete(':id')
-  deleteEstimate(@Param('id') id: string) {
-    const deleteEstimate = this.estimateService.delete();
-    return `${deleteEstimate} ${id}`;
+  async deleteEstimate(@Param('id') id: string) {
+    const deleteEstimate = await this.estimateService.remove(id);
+    return `${deleteEstimate}`;
   }
 }
