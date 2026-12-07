@@ -1,0 +1,86 @@
+import {
+  AfterInsert,
+  AfterLoad,
+  Column,
+  CreateDateColumn,
+  Entity,
+  PrimaryGeneratedColumn,
+  UpdateDateColumn,
+} from 'typeorm';
+import { formatEstimateGenId } from '../utils/estimate-no.utils';
+import { Softwares } from '../enums/softwares.enum';
+
+@Entity('estimate')
+export class Estimate {
+  @PrimaryGeneratedColumn('uuid')
+  id!: string;
+
+  @Column({
+    type: 'int',
+    generated: 'increment',
+    unique: true,
+    update: false,
+  })
+  estimateGenId!: number;
+
+  estimateNo!: string;
+
+  @AfterLoad()
+  @AfterInsert()
+  setFormattedEstimateNo(): void {
+    if (this.estimateGenId !== undefined) {
+      this.estimateNo = formatEstimateGenId(this.estimateGenId);
+    }
+  }
+
+  @Column({
+    type: 'varchar',
+    length: 255,
+  })
+  name!: string;
+
+  @Column({
+    type: 'varchar',
+    length: 255,
+  })
+  industry!: string;
+
+  @Column({
+    type: 'enum',
+    enumName: 'software_enum',
+    enum: Softwares,
+  })
+  software!: Softwares;
+
+  @Column({
+    type: 'int',
+    unsigned: true,
+  })
+  noOfTransaction!: number;
+
+  @Column({
+    type: 'simple-json',
+    nullable: true,
+  })
+  attachments!: string[] | null;
+
+  @Column({
+    type: 'decimal',
+    precision: 12,
+    scale: 2,
+  })
+  price!: string;
+
+  @Column({
+    type: 'varchar',
+    length: 50,
+    default: 'PENDING',
+  })
+  status!: string;
+
+  @CreateDateColumn()
+  createdAt!: Date;
+
+  @UpdateDateColumn()
+  updatedAt!: Date;
+}
