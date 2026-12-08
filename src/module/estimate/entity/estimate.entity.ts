@@ -92,6 +92,7 @@ export class Estimate {
     type: 'enum',
     enumName: 'client_ann_rev',
     enum: ClientAnnualRevenueEnum,
+    nullable: true,
   })
   clientAnnualRev?: ClientAnnualRevenueEnum | null;
 
