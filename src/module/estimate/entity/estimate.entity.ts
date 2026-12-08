@@ -9,6 +9,12 @@ import {
 } from 'typeorm';
 import { formatEstimateGenId } from '../utils/estimate-no.utils';
 import { Softwares } from '../enums/softwares.enum';
+import {
+  CfoServicesEnum,
+  ClientAnnualRevenueEnum,
+  CoreServiceEnum,
+  ReportServicesEnum,
+} from '../enums/pricing-services.enum';
 
 @Entity('estimate')
 export class Estimate {
@@ -63,6 +69,31 @@ export class Estimate {
     nullable: true,
   })
   attachments!: string[] | null;
+
+  @Column({
+    type: 'simple-json',
+    nullable: true,
+  })
+  coreServices?: CoreServiceEnum[] | [];
+
+  @Column({
+    type: 'simple-json',
+    nullable: true,
+  })
+  reportsNeeded?: ReportServicesEnum[] | [];
+
+  @Column({
+    type: 'simple-json',
+    nullable: true,
+  })
+  cfoServices?: CfoServicesEnum[] | [];
+
+  @Column({
+    type: 'enum',
+    enumName: 'client_ann_rev',
+    enum: ClientAnnualRevenueEnum,
+  })
+  clientAnnualRev?: ClientAnnualRevenueEnum | null;
 
   @Column({
     type: 'decimal',
