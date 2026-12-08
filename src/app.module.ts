@@ -4,6 +4,7 @@ import { HealthController } from './health.controller';
 import { DatabaseModule } from './common/database/database.module';
 import { ConfigModule } from '@nestjs/config';
 import { EstimateModule } from './module/estimate/estimate.module';
+import { UserModule } from './module/user/user.module';
 
 import databaseConfig from './config/database.config';
 
@@ -15,6 +16,7 @@ import databaseConfig from './config/database.config';
     }),
     DatabaseModule,
     EstimateModule,
+    UserModule,
   ],
   controllers: [HealthController],
   providers: [],
