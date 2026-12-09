@@ -14,12 +14,12 @@ async function bootstrap() {
     }),
   );
 
-  const allowedOrigins = (process.env.CORS_ORIGINS ?? '')
+  const allowedOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
   if (allowedOrigins.length > 0) {
-    app.enableCors({ origin: allowedOrigins });
+    app.enableCors({ origin: allowedOrigins, credentials: true });
   }
 
   app.enableShutdownHooks();
