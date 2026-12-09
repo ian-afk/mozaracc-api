@@ -1,11 +1,15 @@
 import { Module } from '@nestjs/common';
 import { AuthService } from './auth.service';
-
+import { UserModule } from '../../module/user/user.module';
+import { PassportModule } from '@nestjs/passport';
+import { LocalStrategy } from './strategy/local.strategy';
 import { AuthController } from './auth.controller';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { User } from '../../module/user/entity/user.entity';
 
 @Module({
-  imports: [],
-  providers: [AuthService],
+  imports: [UserModule, PassportModule, TypeOrmModule.forFeature([User])],
+  providers: [AuthService, LocalStrategy],
   controllers: [AuthController],
 })
 export class AuthModule {}
