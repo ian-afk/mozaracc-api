@@ -34,6 +34,19 @@ export class EstimateController {
     return getEstimate;
   }
 
+  @Patch(':id/cancel')
+  async cancelEstimate(@Param('id') id: string) {
+    const estimate = await this.estimateService.cancelEstimate(id);
+    return estimate;
+  }
+
+  @Patch(':id/approved')
+  async approvedEstimate(@Param('id') id: string) {
+    const estimate = await this.estimateService.approvedEstimate(id);
+
+    return estimate;
+  }
+
   @Patch(':id')
   async updateEstimate(
     @Param('id') id: string,
