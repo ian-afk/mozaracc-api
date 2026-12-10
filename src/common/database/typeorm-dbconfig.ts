@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import databaseConfig from '../../config/database.config';
 import { Estimate } from '../../module/estimate/entity/estimate.entity';
 import { join } from 'node:path';
+import { User } from '../../module/user/entity/user.entity';
 
 const config = databaseConfig();
 
@@ -12,7 +13,7 @@ export default new DataSource({
   username: config.database.username,
   password: config.database.password,
   database: config.database.database,
-  entities: [Estimate],
+  entities: [Estimate, User],
   synchronize: config.database.synchronize,
   migrations: [join(__dirname, 'migrations/*.{ts,js}')],
 });
