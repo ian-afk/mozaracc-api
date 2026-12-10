@@ -6,8 +6,8 @@ import dataSource from '../typeorm-dbconfig';
 import { User } from '../../../module/user/entity/user.entity';
 
 async function seedSuperAdmin(): Promise<void> {
-  const password = process.env.super_admin_pass;
-  const email = process.env.super_admin_email?.trim();
+  const password = process.env.SUPER_ADMIN_PASS;
+  const email = process.env.SUPER_ADMIN_EMAIL?.trim();
   const saltRounds = Number(process.env.BCRYPT_SALT_ROUND);
 
   if (!password?.trim()) {
@@ -38,8 +38,9 @@ async function seedSuperAdmin(): Promise<void> {
     await users.save(
       users.create({
         email,
-        name: process.env.super_admin_name?.trim() || 'Super Admin',
-        companyName: process.env.super_admin_company_name?.trim() || 'Mozar',
+        name: process.env.super_admin_name?.trim() || 'Andrew Molo',
+        companyName:
+          process.env.super_admin_company_name?.trim() || 'Mozar Accounting',
         password: await bcrypt.hash(password, saltRounds),
         userRole: 'super_admin',
         createdByUserId: null,
