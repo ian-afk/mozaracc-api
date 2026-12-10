@@ -1,0 +1,6 @@
+export enum contractStatus {
+  PENDING = 'PENDING',
+  FOR_CONFIRM = 'FOR CONFIRMATION',
+  SUBSCRIBED = 'SUBSCRIBED',
+  CANCELLED = 'CANCELLED',
+}
