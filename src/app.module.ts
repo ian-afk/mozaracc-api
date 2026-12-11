@@ -11,6 +11,7 @@ import databaseConfig from './config/database.config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './core/auth/guard/jwt-auth.guard';
 import { ContractModule } from './module/contract/contract.module';
+import { FilesModule } from './module/files/files.module';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { ContractModule } from './module/contract/contract.module';
     UserModule,
     AuthModule,
     ContractModule,
+    FilesModule,
   ],
   controllers: [HealthController],
   providers: [
