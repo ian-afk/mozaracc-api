@@ -103,6 +103,9 @@ export class Estimate {
   })
   price!: string;
 
+  @Column({ type: 'varchar', nullable: true })
+  checkoutLink?: string | null;
+
   @Column({
     type: 'varchar',
     length: 50,
