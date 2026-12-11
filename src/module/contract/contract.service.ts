@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Contract } from './entity/contract.entity';
 import { Repository } from 'typeorm';
@@ -24,7 +28,11 @@ export class ContractService {
     };
   }
   async findAll() {
-    const contracts = await this.contractRepo.find();
+    const contracts = await this.contractRepo.find({
+      relations: {
+        estimate: true,
+      },
+    });
     return {
       message: 'Contract Retrieve successfully',
       status: 'success',
@@ -44,6 +52,17 @@ export class ContractService {
       status: 'success',
       data: contract,
     };
+  }
+
+  async findOneContractEstimate(id: string) {
+    const contract = await this.contractRepo.findOneBy({
+      estimateId: id,
+    });
+
+    if (contract)
+      throw new ConflictException('Estimate already have existing contract');
+
+    return contract;
   }
   async update() {}
   async delete() {}
