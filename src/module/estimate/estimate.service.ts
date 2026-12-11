@@ -1,14 +1,20 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Estimate } from './entity/estimate.entity';
 import { Not, Repository } from 'typeorm';
 import { CreateEstimateDto } from './dto/create-estimate.dto';
 import { UpdateEstimateDto } from './dto/update-estimate.dto';
+import { ContractService } from '../contract/contract.service';
 
 @Injectable()
 export class EstimateService {
   constructor(
     @InjectRepository(Estimate) private estimateRepo: Repository<Estimate>,
+    private readonly contractService: ContractService,
   ) {}
   async create(createEstimateDto: CreateEstimateDto) {
     const newEstimate = this.estimateRepo.create({
@@ -90,17 +96,27 @@ export class EstimateService {
     };
   }
 
-  async approvedEstimate(id: string) {
+  async approvedEstimate(id: string, checkoutlink: string) {
     const estimate = await this.findOneEstimate(id);
+
+    await this.contractService.findOneContractEstimate(id);
 
     const status = estimate.status.toLowerCase();
     if (status === 'cancelled') {
-      throw new Error(`Cannot approved cancelled estimate`);
+      throw new BadRequestException(`Cannot approved cancelled estimate`);
     }
+
+    if (checkoutlink === null || checkoutlink === '')
+      throw new BadRequestException(`Checkout link is required`);
+
     await this.estimateRepo.update(id, {
       status: 'APPROVED',
+      checkoutLink: checkoutlink,
     });
 
+    await this.contractService.create({
+      estimateId: estimate.id,
+    });
     return {
       message: 'Contract successfully sent to client',
       status: 'success',

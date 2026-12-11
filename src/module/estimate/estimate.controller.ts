@@ -41,8 +41,14 @@ export class EstimateController {
   }
 
   @Patch(':id/approved')
-  async approvedEstimate(@Param('id') id: string) {
-    const estimate = await this.estimateService.approvedEstimate(id);
+  async approvedEstimate(
+    @Param('id') id: string,
+    @Body() approve: { checkoutlink: string; contractfile: string },
+  ) {
+    const estimate = await this.estimateService.approvedEstimate(
+      id,
+      approve.checkoutlink,
+    );
 
     return estimate;
   }
