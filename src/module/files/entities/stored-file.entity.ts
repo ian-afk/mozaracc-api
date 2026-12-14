@@ -27,8 +27,8 @@ export class StoredFile {
   @Column({ type: 'varchar', length: 64 })
   sha256!: string;
 
-  @Column({ type: 'varchar', length: 36 })
-  uploadedById!: string;
+  @Column({ type: 'varchar', length: 36, nullable: true })
+  uploadedById!: string | null;
 
   @CreateDateColumn()
   createdAt!: Date;
