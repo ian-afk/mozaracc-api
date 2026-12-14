@@ -33,6 +33,11 @@ export class UpdateEstimateDto extends PartialType(CreateEstimateDto) {
   noOfTransaction?: number;
 
   @IsOptional()
+  @IsString({ each: true })
+  @IsNotEmpty({ each: true })
+  checkoutLink?: string | null;
+
+  @IsOptional()
   @IsArray()
   @IsString({ each: true })
   @IsNotEmpty({ each: true })

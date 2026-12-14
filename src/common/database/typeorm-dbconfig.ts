@@ -3,6 +3,9 @@ import databaseConfig from '../../config/database.config';
 import { Estimate } from '../../module/estimate/entity/estimate.entity';
 import { join } from 'node:path';
 import { User } from '../../module/user/entity/user.entity';
+import { Contract } from '../../module/contract/entity/contract.entity';
+import { StoredFile } from '../../module/files/entities/stored-file.entity';
+import { EstimateAttachment } from '../../module/estimate/attachments/entity/estimate-attachment.entity';
 
 const config = databaseConfig();
 
@@ -13,7 +16,7 @@ export default new DataSource({
   username: config.database.username,
   password: config.database.password,
   database: config.database.database,
-  entities: [Estimate, User],
+  entities: [Estimate, User, Contract, StoredFile, EstimateAttachment],
   synchronize: config.database.synchronize,
   migrations: [join(__dirname, 'migrations/*.{ts,js}')],
 });

@@ -7,7 +7,6 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { formatEstimateGenId } from '../utils/estimate-no.utils';
 import { Softwares } from '../enums/softwares.enum';
 import {
   CfoServicesEnum,
@@ -15,6 +14,7 @@ import {
   CoreServiceEnum,
   ReportServicesEnum,
 } from '../enums/pricing-services.enum';
+import { formatGenId } from '../../../utils/formatter-genid.utils';
 
 @Entity('estimate')
 export class Estimate {
@@ -35,7 +35,7 @@ export class Estimate {
   @AfterInsert()
   setFormattedEstimateNo(): void {
     if (this.estimateGenId !== undefined) {
-      this.estimateNo = formatEstimateGenId(this.estimateGenId);
+      this.estimateNo = formatGenId('ESTI', this.estimateGenId);
     }
   }
 
@@ -102,6 +102,9 @@ export class Estimate {
     scale: 2,
   })
   price!: string;
+
+  @Column({ type: 'varchar', nullable: true })
+  checkoutLink?: string | null;
 
   @Column({
     type: 'varchar',
