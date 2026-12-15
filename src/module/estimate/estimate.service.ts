@@ -28,6 +28,10 @@ export class EstimateService {
       noOfTransaction: createEstimateDto.noOfTransaction,
       attachments: createEstimateDto.attachments,
       price: createEstimateDto.price,
+      coreServices: createEstimateDto.coreServices,
+      reportsNeeded: createEstimateDto.reportsNeeded,
+      cfoServices: createEstimateDto.cfoServices,
+      clientAnnualRev: createEstimateDto.clientAnnualRev,
     });
     const estimate = await this.estimateRepo.save(newEstimate);
     return {
@@ -59,10 +63,11 @@ export class EstimateService {
 
   async findOne(id: string) {
     const estimate = await this.findOneEstimate(id);
+    const attachment = await this.estimateAttch.list(id);
     return {
       message: `Estimate Retrieve successfully ${id}`,
       status: 'success',
-      data: estimate,
+      data: { ...estimate, attachment: attachment.data },
     };
   }
 
@@ -118,7 +123,7 @@ export class EstimateService {
     if (checkoutlink === null || checkoutlink === '')
       throw new BadRequestException(`Checkout link is required`);
 
-    await this.estimateAttch.upload(id, user.id, file);
+    await this.estimateAttch.upload(id, user.id, 'CONTRACT', file);
     await this.estimateRepo.update(id, {
       status: 'APPROVED',
       checkoutLink: checkoutlink,

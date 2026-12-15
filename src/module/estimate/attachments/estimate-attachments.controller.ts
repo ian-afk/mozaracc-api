@@ -37,7 +37,12 @@ export class EstimateAttachmentsController {
     @Req() request: Request & { user: AuthenticatedUser },
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.attachments.upload(estimateId, request.user.id, file);
+    return this.attachments.upload(
+      estimateId,
+      request.user.id,
+      'CONTRACT',
+      file,
+    );
   }
 
   @Get(':fileId/download')

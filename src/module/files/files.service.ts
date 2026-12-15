@@ -16,11 +16,12 @@ import { UploadValidationPipe } from './pipe/upload-validation.pipe';
 import type { FileUploadPolicy } from './file-upload-policy';
 
 export const toFileResponse = (file: StoredFile) => ({
-  id: file.id,
+  fileId: file.id,
   originalName: file.originalName,
   mimeType: file.mimeType,
   size: file.size,
   createdAt: file.createdAt,
+  source: file.source,
 });
 
 @Injectable()
@@ -57,6 +58,7 @@ export class FilesService {
         size: valid.buffer.length,
         sha256: createHash('sha256').update(valid.buffer).digest('hex'),
         uploadedById: actorId,
+        source: 'PORTAL',
       });
       return toFileResponse(await this.storedFile.save(record));
     } catch (error) {

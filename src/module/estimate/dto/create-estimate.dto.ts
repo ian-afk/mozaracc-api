@@ -10,6 +10,12 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import {
+  CfoServicesEnum,
+  ClientAnnualRevenueEnum,
+  CoreServiceEnum,
+  ReportServicesEnum,
+} from '../enums/pricing-services.enum';
 import { Softwares } from '../enums/softwares.enum';
 
 export class CreateEstimateDto {
@@ -49,4 +55,23 @@ export class CreateEstimateDto {
   @IsNotEmpty()
   @MaxLength(50)
   status?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsEnum(CoreServiceEnum, { each: true })
+  coreServices?: CoreServiceEnum[];
+
+  @IsOptional()
+  @IsArray()
+  @IsEnum(ReportServicesEnum, { each: true })
+  reportsNeeded?: ReportServicesEnum[];
+
+  @IsOptional()
+  @IsArray()
+  @IsEnum(CfoServicesEnum, { each: true })
+  cfoServices?: CfoServicesEnum[];
+
+  @IsOptional()
+  @IsEnum(ClientAnnualRevenueEnum)
+  clientAnnualRev?: ClientAnnualRevenueEnum | null;
 }
