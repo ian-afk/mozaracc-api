@@ -3,9 +3,12 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   Param,
+  ParseUUIDPipe,
   Patch,
   Post,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -17,10 +20,14 @@ import { CurrentUser } from '../../core/auth/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../core/auth/types/authenticated-user.type';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { FILE_UPLOAD_OPTIONS } from '../files/upload-options';
+import { EstimatePdfService } from './pdf/estimate-pdf.service';
 
 @Controller('estimate')
 export class EstimateController {
-  constructor(private readonly estimateService: EstimateService) {}
+  constructor(
+    private readonly estimateService: EstimateService,
+    private readonly estimatePdfService: EstimatePdfService,
+  ) {}
 
   async getAllEstimate() {}
   @Post('create')
@@ -38,6 +45,22 @@ export class EstimateController {
   findById(@Param('id') id: string) {
     const getEstimate = this.estimateService.findOne(id);
     return getEstimate;
+  }
+
+  @Get(':id/pdf')
+  @Header('Cache-Control', 'private, no-store')
+  async viewPdf(@Param('id', ParseUUIDPipe) id: string) {
+    const estimate = await this.estimateService.findOneEstimate(id);
+    const pdf = await this.estimatePdfService.generate(estimate);
+    const filename =
+      estimate.estimateNo.replace(/[^a-zA-Z0-9_-]+/g, '-') ||
+      'Service-Estimate';
+
+    return new StreamableFile(pdf, {
+      type: 'application/pdf',
+      disposition: `inline; filename="${filename}.pdf"`,
+      length: pdf.length,
+    });
   }
 
   @Patch(':id/cancel')
