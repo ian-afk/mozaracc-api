@@ -20,14 +20,14 @@ export class EstimateAttachmentsService {
     @InjectRepository(Estimate)
     private readonly estimates: Repository<Estimate>,
     @InjectRepository(EstimateAttachment)
-    private readonly attachments: Repository<EstimateAttachment>,
+    private readonly estimateAttch: Repository<EstimateAttachment>,
     private readonly files: FilesService,
     private readonly dataSource: DataSource,
   ) {}
 
   async list(estimateId: string) {
     const estimate = await this.requireEstimate(estimateId);
-    const links = await this.attachments.find({
+    const links = await this.estimateAttch.find({
       where: { estimateId },
       relations: { file: true },
       order: { createdAt: 'ASC', id: 'ASC' },
@@ -35,7 +35,11 @@ export class EstimateAttachmentsService {
     return {
       message: 'Estimate attachments retrieved successfully',
       status: 'success',
-      data: links.map((link) => toFileResponse(link.file)),
+      data: links.map((link) => ({
+        ...toFileResponse(link.file),
+        purpose: link.purpose,
+        downloadUrl: `/api/estimate/${estimateId}/attachments/${link.fileId}/download`,
+      })),
       uploadPolicy: estimateUploadPolicy(estimate.status, links.length),
     };
   }
@@ -43,6 +47,7 @@ export class EstimateAttachmentsService {
   async upload(
     estimateId: string,
     actorId: string,
+    purpose: EstimateAttachment['purpose'],
     file?: Express.Multer.File,
   ) {
     this.assertEditable(await this.requireEstimate(estimateId));
@@ -69,10 +74,14 @@ export class EstimateAttachmentsService {
             `An estimate can have at most ${MAX_ESTIMATE_ATTACHMENTS} attachments`,
           );
         }
-        await attachments.save({ estimateId, fileId: uploaded.id });
+        await attachments.save({
+          estimateId,
+          fileId: uploaded.fileId,
+          purpose,
+        });
       });
     } catch (error) {
-      await this.files.discardUpload(uploaded.id, actorId);
+      await this.files.discardUpload(uploaded.fileId, actorId);
       throw error;
     }
     return {
@@ -84,7 +93,7 @@ export class EstimateAttachmentsService {
 
   async download(estimateId: string, fileId: string) {
     await this.requireEstimate(estimateId);
-    const link = await this.attachments.findOneBy({ estimateId, fileId });
+    const link = await this.estimateAttch.findOneBy({ estimateId, fileId });
     if (!link) throw new NotFoundException('Estimate attachment not found');
     return this.files.openForDownload(fileId);
   }
