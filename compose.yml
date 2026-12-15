@@ -7,6 +7,7 @@ services:
       target: production
     environment:
       NODE_ENV: production
+      PUPPETEER_NO_SANDBOX: 'true'
       PORT: 3000
       CORS_ORIGINS: ${CORS_ORIGINS:-}
       DB_HOST: mariadb

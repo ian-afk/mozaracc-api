@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+    <title>{{estimate_reference}} - Mozar Accounting</title>
+    <style>{{{styles}}}</style>
+</head>
+<body>
+  <main class="estimate-document">
+    <header class="estimate-header">
+        <table class="header-layout" role="presentation">
+            <tr>
+                <td class="logo-cell"><img class="company-logo" src="{{logo_uri}}" alt="Mozar Accounting"></td>
+                <td class="title-cell">
+                    <h1>SERVICE ESTIMATE</h1>
+                    <div class="estimate-details">
+                        <div>Estimate No.: {{estimate_reference}}</div>
+                        <div>Date: {{estimate_date}}</div>
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </header>
+    <section class="prepared-section">
+        <table class="prepared-layout" role="presentation">
+            <tr>
+                <td class="prepared-by">
+                    <h2>PREPARED BY</h2>
+                    <div class="prepared-name">Mozar Accounting</div>
+                    <div class="prepared-detail">Outsourced Accounting &amp; Fractional CFO Services</div>
+                </td>
+                <td class="prepared-for">
+                    <h2>PREPARED FOR</h2>
+                    <div class="prepared-name">{{client_name}}</div>
+                    <div class="prepared-detail">Industry: {{industry}}</div>
+                    <div class="prepared-detail">Accounting software: {{software}}</div>
+                </td>
+            </tr>
+        </table>
+    </section>
+    <section class="plan-summary" aria-label="Estimate summary">
+        <table class="summary-layout" role="presentation">
+            <tr>
+                <td>
+                    <div class="summary-label">SELECTED PLAN</div>
+                    <div class="summary-value {{plan_class}}">{{plan_name}}</div>
+                </td>
+                <td>
+                    <div class="summary-label">TRANSACTIONS / MONTH</div>
+                    <div class="summary-value">{{transactions}}</div>
+                </td>
+                <td>
+                    <div class="summary-label">CLIENT ANNUAL REVENUE</div>
+                    <div class="summary-value">{{annual_revenue}}</div>
+                </td>
+                <td>
+                    <div class="summary-label">BILLING</div>
+                    <div class="summary-value">Monthly subscription</div>
+                </td>
+            </tr>
+        </table>
+    </section>
+    <section class="scope-section">
+        <h2>Scope of Services</h2>
+        <table class="scope-layout" role="presentation">
+            <tr>
+                <td class="scope-column">
+                    <h3>CORE SERVICES</h3>
+                    <table class="service-list" role="presentation">
+                        {{#each core_services}}
+                        <tr><td><span class="service-check" aria-hidden="true">✓</span>{{this}}</td></tr>
+                        {{else}}
+                        <tr><td class="service-empty">None selected</td></tr>
+                        {{/each}}
+                    </table>
+                </td>
+                <td class="scope-column">
+                    <h3>REPORTS</h3>
+                    <table class="service-list" role="presentation">
+                        {{#each reports}}
+                        <tr><td><span class="service-check" aria-hidden="true">✓</span>{{this}}</td></tr>
+                        {{else}}
+                        <tr><td class="service-empty">None selected</td></tr>
+                        {{/each}}
+                    </table>
+                </td>
+                <td class="scope-column scope-last">
+                    <h3>FRACTIONAL CFO SERVICES</h3>
+                    <table class="service-list" role="presentation">
+                        {{#each cfo_services}}
+                        <tr><td><span class="service-check" aria-hidden="true">✓</span>{{this}}</td></tr>
+                        {{else}}
+                        <tr><td class="service-empty">None selected</td></tr>
+                        {{/each}}
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </section>
+    <section class="fee-section">
+        <h2>Estimated Fee</h2>
+        <div class="fee-panel">
+            <table class="fee-layout" role="presentation">
+                <tr>
+                    <td class="fee-description">
+                        <h3>{{fee_plan}}</h3>
+                        <div>{{fee_description}}</div>
+                    </td>
+                    <td class="fee-total">
+                        <div class="fee-amount">{{monthly_fee}}</div>
+                        <div class="fee-currency">USD, billed monthly</div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </section>
+    <section class="notes-section">
+        <h2>Notes &amp; Terms</h2>
+        <ul>
+            <li>This estimate reflects the company profile, monthly transaction volume, and services selected.</li>
+            <li>Fees are quoted in US dollars and billed as a monthly subscription.</li>
+            <li>Final pricing may change after a review of the client’s accounting records and transaction volume.</li>
+            <li>This document is an estimate and does not constitute a binding contract or invoice.</li>
+        </ul>
+    </section>
+  </main>
+</body>
+</html>

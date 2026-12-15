@@ -42,11 +42,13 @@
     "class-validator": "^0.15.1",
     "cookie-parser": "^1.4.7",
     "cross-env-shell": "^7.0.3",
+    "handlebars": "^4.7.10",
     "multer": "2.5.0",
     "mysql2": "^3.26.1",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
+    "puppeteer": "^26.2.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "typeorm": "^1.1.4"

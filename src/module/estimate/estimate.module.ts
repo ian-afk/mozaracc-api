@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { Estimate } from './entity/estimate.entity';
 import { ContractModule } from '../contract/contract.module';
 import { EstimateAttachmentsModule } from './attachments/estimate-attachments.module';
+import { EstimatePdfService } from './pdf/estimate-pdf.service';
 
 @Module({
   imports: [
@@ -12,7 +13,7 @@ import { EstimateAttachmentsModule } from './attachments/estimate-attachments.mo
     ContractModule,
     EstimateAttachmentsModule,
   ],
-  providers: [EstimateService],
+  providers: [EstimateService, EstimatePdfService],
   controllers: [EstimateController],
 })
 export class EstimateModule {}

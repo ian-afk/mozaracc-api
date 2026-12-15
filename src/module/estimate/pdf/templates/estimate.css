@@ -1,0 +1,215 @@
+.estimate-document {
+    margin: 0;
+    font-size: 12pt;
+    line-height: normal;
+    font-family: "DejaVu Sans", sans-serif;
+    color: #0d2640;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+}
+
+.estimate-document .estimate-header {
+    border-bottom: 1.8pt solid #0d2640;
+    padding-bottom: 12pt;
+}
+
+/* Tables have reliable support in our PDF engine. Flex/grid are not required. */
+.estimate-document .header-layout {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.estimate-document .header-layout td {
+    padding: 0;
+    vertical-align: top;
+}
+
+.estimate-document .header-layout .logo-cell {
+    width: 48%;
+    padding-top: 15pt;
+}
+
+.estimate-document .company-logo {
+    width: 196pt;
+    height: auto;
+}
+
+.estimate-document .title-cell {
+    text-align: right;
+}
+
+.estimate-document h1 {
+    margin: 0;
+    font-size: 21pt;
+    line-height: 1;
+    font-weight: bold;
+}
+
+.estimate-document .estimate-details {
+    margin-top: 8pt;
+    font-size: 10pt;
+    line-height: 1.4;
+    font-weight: normal;
+    color: #666666;
+}
+
+.estimate-document .prepared-section {
+    margin-top: 16pt;
+}
+
+.estimate-document .prepared-layout {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.estimate-document .prepared-layout td {
+    width: 50%;
+    padding: 0;
+    vertical-align: top;
+    word-wrap: break-word;
+}
+
+.estimate-document .prepared-layout .prepared-by {
+    padding-right: 16pt;
+}
+
+.estimate-document .prepared-layout .prepared-for {
+    padding-left: 10pt;
+}
+
+.estimate-document .prepared-layout h2 {
+    margin: 0 0 3pt;
+    font-size: 9.5pt;
+    line-height: 1.3;
+    font-weight: bold;
+}
+
+.estimate-document .prepared-name {
+    margin-bottom: 3pt;
+    color: #222222;
+    font-size: 11pt;
+    line-height: 1.3;
+    font-weight: bold;
+}
+
+.estimate-document .prepared-detail {
+    color: #666666;
+    font-size: 10pt;
+    line-height: 1.4;
+}
+
+.estimate-document .prepared-by .prepared-detail {
+    font-size: 9pt;
+}
+
+.estimate-document .plan-summary {
+    margin-top: 20pt;
+    padding: 12pt;
+    background-color: #f1f3f6;
+    border-radius: 6pt;
+}
+
+.estimate-document .summary-layout {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+.estimate-document .summary-layout td {
+    width: 25%;
+    padding: 0 8pt 0 0;
+    vertical-align: top;
+    word-wrap: break-word;
+}
+
+.estimate-document .summary-layout td:last-child { padding-right: 0; }
+
+.estimate-document .summary-label {
+    margin-bottom: 6pt;
+    color: #666666;
+    font-size: 7pt;
+    line-height: 1.35;
+    font-weight: bold;
+}
+
+.estimate-document .summary-value {
+    color: #222222;
+    font-size: 10pt;
+    line-height: 1.35;
+    font-weight: bold;
+}
+
+.estimate-document .plan-starter { color: #051c65; }
+.estimate-document .plan-essentials { color: #811316; }
+.estimate-document .plan-enterprise { color: #1f5719; }
+.estimate-document .plan-bronze { color: #ab6644; }
+.estimate-document .plan-silver { color: #6d6d6d; }
+.estimate-document .plan-gold { color: #a36810; }
+.estimate-document .plan-diamond { color: #5d84b4; }
+.estimate-document [class*="plan-"].summary-value { text-transform: uppercase; }
+
+/* Scope columns use nested tables for consistent PDF rendering. */
+.estimate-document .scope-section { margin-top: 22pt; }
+.estimate-document .scope-section h2, .estimate-document .fee-section h2 {
+    margin: 0 0 12pt;
+    padding-bottom: 4pt;
+    border-bottom: 0.6pt solid #cbd2db;
+    font-size: 11pt;
+    font-weight: bold;
+    line-height: 1.3;
+}
+.estimate-document .scope-layout { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.estimate-document .scope-layout .scope-column { width: 33.33%; padding: 0 12pt 0 0; vertical-align: top; }
+.estimate-document .scope-layout .scope-last { padding-right: 0; }
+.estimate-document .scope-column h3 {
+    margin: 0;
+    padding: 5pt 7pt;
+    background-color: #0d2640;
+    color: #ffffff;
+    font-size: 7.2pt;
+    font-weight: bold;
+    line-height: 1.3;
+}
+.estimate-document .service-list { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.estimate-document .service-list td {
+    padding: 5pt 3pt 5pt 18pt;
+    border-bottom: 0.5pt solid #cbd2db;
+    color: #222222;
+    font-size: 7.2pt;
+    line-height: 1.4;
+    position: relative;
+    word-wrap: break-word;
+}
+.estimate-document .service-list tr { break-inside: avoid; }
+.estimate-document .service-check { position: absolute; left: 4pt; color: #2d6740; font-weight: bold; }
+.estimate-document .service-list .service-empty { padding-left: 3pt; color: #666666; }
+
+.estimate-document .fee-section { margin-top: 22pt; page-break-inside: avoid; }
+.estimate-document .fee-panel { background-color: #0d2640; border-radius: 5pt; padding: 13pt 16pt; color: #ffffff; }
+.estimate-document .fee-layout { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.estimate-document .fee-layout td { padding: 0; vertical-align: middle; }
+.estimate-document .fee-description { width: 60%; }
+.estimate-document .fee-description h3 { margin: 0 0 5pt; font-size: 9pt; font-weight: bold; line-height: 1.3; }
+.estimate-document .fee-description div { font-size: 6.8pt; line-height: 1.4; }
+.estimate-document .fee-layout .fee-total { width: 40%; text-align: right; }
+.estimate-document .fee-amount { font-size: 20pt; line-height: 1.25; font-weight: bold; }
+.estimate-document .fee-currency { margin-top: 5pt; font-size: 6.5pt; line-height: 1.4; }
+
+.estimate-document .notes-section { margin-top: 18pt; break-inside: avoid; }
+.estimate-document .notes-section h2 { margin: 0 0 6pt; font-size: 9pt; font-weight: bold; line-height: 1.3; }
+.estimate-document .notes-section ul { margin: 0; padding-left: 11pt; list-style: disc; }
+.estimate-document .notes-section li { margin: 0 0 3pt; color: #555555; font-size: 7.2pt; line-height: 1.4; }
+@page {
+    size: A4 portrait;
+    margin: 35pt 48pt 48pt;
+    @bottom-center {
+        content: "Mozar Accounting | Thank you for considering us as your accounting partner.";
+        font: 7pt sans-serif;
+        color: #555555;
+    }
+}
+
+body { margin: 0; }
+
