@@ -28,6 +28,10 @@ export class EstimateService {
       noOfTransaction: createEstimateDto.noOfTransaction,
       attachments: createEstimateDto.attachments,
       price: createEstimateDto.price,
+      coreServices: createEstimateDto.coreServices,
+      reportsNeeded: createEstimateDto.reportsNeeded,
+      cfoServices: createEstimateDto.cfoServices,
+      clientAnnualRev: createEstimateDto.clientAnnualRev,
     });
     const estimate = await this.estimateRepo.save(newEstimate);
     return {
