@@ -24,6 +24,13 @@ export class EstimateAttachment {
   @Column({ type: 'uuid' })
   fileId!: string;
 
+  @Column({
+    type: 'enum',
+    enum: ['TRANSACTION', 'CONTRACT', 'UNKNOWN'],
+    default: 'UNKNOWN',
+  })
+  purpose!: 'TRANSACTION' | 'CONTRACT' | 'UNKNOWN';
+
   @ManyToOne(() => Estimate, { nullable: false, onDelete: 'CASCADE' })
   @JoinColumn({
     name: 'estimateId',

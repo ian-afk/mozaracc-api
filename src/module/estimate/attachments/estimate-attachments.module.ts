@@ -14,5 +14,6 @@ import { EstimateAttachmentsGuard } from './estimate-attachments.guard';
   ],
   controllers: [EstimateAttachmentsController],
   providers: [EstimateAttachmentsService, EstimateAttachmentsGuard],
+  exports: [EstimateAttachmentsService],
 })
 export class EstimateAttachmentsModule {}

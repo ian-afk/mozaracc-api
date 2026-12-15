@@ -30,6 +30,13 @@ export class StoredFile {
   @Column({ type: 'varchar', length: 36, nullable: true })
   uploadedById!: string | null;
 
+  @Column({
+    type: 'enum',
+    enum: ['WEB_PRICING', 'PORTAL', 'UNKNOWN'],
+    default: 'UNKNOWN',
+  })
+  source!: 'WEB_PRICING' | 'PORTAL' | 'UNKNOWN';
+
   @CreateDateColumn()
   createdAt!: Date;
 }

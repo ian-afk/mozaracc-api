@@ -6,11 +6,17 @@ import {
   Param,
   Patch,
   Post,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 
 import { EstimateService } from './estimate.service';
 import { CreateEstimateDto } from './dto/create-estimate.dto';
 import { UpdateEstimateDto } from './dto/update-estimate.dto';
+import { CurrentUser } from '../../core/auth/decorators/current-user.decorator';
+import type { AuthenticatedUser } from '../../core/auth/types/authenticated-user.type';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { FILE_UPLOAD_OPTIONS } from '../files/upload-options';
 
 @Controller('estimate')
 export class EstimateController {
@@ -41,13 +47,27 @@ export class EstimateController {
   }
 
   @Patch(':id/approved')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      ...FILE_UPLOAD_OPTIONS,
+      limits: {
+        ...FILE_UPLOAD_OPTIONS.limits,
+        fields: 1,
+      },
+    }),
+  )
   async approvedEstimate(
     @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser,
     @Body() approve: { checkoutlink: string; contractfile: string },
+    @UploadedFile()
+    file: Express.Multer.File,
   ) {
     const estimate = await this.estimateService.approvedEstimate(
       id,
       approve.checkoutlink,
+      file,
+      user,
     );
 
     return estimate;
