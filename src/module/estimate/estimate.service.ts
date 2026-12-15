@@ -10,11 +10,15 @@ import { CreateEstimateDto } from './dto/create-estimate.dto';
 import { UpdateEstimateDto } from './dto/update-estimate.dto';
 import { ContractService } from '../contract/contract.service';
 
+import { EstimateAttachmentsService } from './attachments/estimate-attachments.service';
+import { AuthenticatedUser } from '../../core/auth/types/authenticated-user.type';
+
 @Injectable()
 export class EstimateService {
   constructor(
     @InjectRepository(Estimate) private estimateRepo: Repository<Estimate>,
     private readonly contractService: ContractService,
+    private readonly estimateAttch: EstimateAttachmentsService,
   ) {}
   async create(createEstimateDto: CreateEstimateDto) {
     const newEstimate = this.estimateRepo.create({
@@ -96,7 +100,12 @@ export class EstimateService {
     };
   }
 
-  async approvedEstimate(id: string, checkoutlink: string) {
+  async approvedEstimate(
+    id: string,
+    checkoutlink: string,
+    file: Express.Multer.File,
+    user: AuthenticatedUser,
+  ) {
     const estimate = await this.findOneEstimate(id);
 
     await this.contractService.findOneContractEstimate(id);
@@ -109,11 +118,11 @@ export class EstimateService {
     if (checkoutlink === null || checkoutlink === '')
       throw new BadRequestException(`Checkout link is required`);
 
+    await this.estimateAttch.upload(id, user.id, file);
     await this.estimateRepo.update(id, {
       status: 'APPROVED',
       checkoutLink: checkoutlink,
     });
-
     await this.contractService.create({
       estimateId: estimate.id,
     });
