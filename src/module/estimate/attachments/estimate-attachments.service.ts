@@ -10,9 +10,11 @@ import { Estimate } from '../entity/estimate.entity';
 import { EstimateAttachment } from './entity/estimate-attachment.entity';
 import {
   ESTIMATE_FILE_POLICY,
-  MAX_ESTIMATE_ATTACHMENTS,
   estimateUploadPolicy,
 } from './estimate-attachment.policy';
+
+type UploadPurpose = Exclude<EstimateAttachment['purpose'], 'UNKNOWN'>;
+type AttachmentReplacement = { fileId: string } | { byPurpose: true };
 
 @Injectable()
 export class EstimateAttachmentsService {
@@ -40,16 +42,19 @@ export class EstimateAttachmentsService {
         purpose: link.purpose,
         downloadUrl: `/api/estimate/${estimateId}/attachments/${link.fileId}/download`,
       })),
-      uploadPolicy: estimateUploadPolicy(estimate.status, links.length),
+      uploadPolicy: estimateUploadPolicy(
+        estimate.status,
+        estimate.attachmentCounts,
+      ),
     };
   }
 
   async upload(
     estimateId: string,
     actorId: string,
-    purpose: EstimateAttachment['purpose'],
+    purpose: UploadPurpose,
     file?: Express.Multer.File,
-    replaceFileId?: string,
+    replacement?: AttachmentReplacement,
   ) {
     this.assertEditable(await this.requireEstimate(estimateId));
     const uploaded = await this.files.create(
@@ -57,47 +62,62 @@ export class EstimateAttachmentsService {
       actorId,
       ESTIMATE_FILE_POLICY,
     );
+    let replaced: boolean;
     try {
-      await this.dataSource.transaction(async (manager) => {
-        const estimate = await manager.getRepository(Estimate).findOne({
+      replaced = await this.dataSource.transaction(async (manager) => {
+        const estimates = manager.getRepository(Estimate);
+        const estimate = await estimates.findOne({
           where: { id: estimateId },
           lock: { mode: 'pessimistic_write' },
         });
         if (!estimate) throw new NotFoundException('Estimate not found');
         this.assertEditable(estimate);
         const attachments = manager.getRepository(EstimateAttachment);
+        const replaceFileId =
+          replacement && 'fileId' in replacement
+            ? replacement.fileId
+            : undefined;
+        const existing = await attachments.findOne({
+          where: {
+            estimateId,
+            purpose,
+            ...(replaceFileId ? { fileId: replaceFileId } : {}),
+          },
+          order: { createdAt: 'DESC', id: 'DESC' },
+        });
 
-        if (replaceFileId) {
-          const result = await attachments.update(
-            { estimateId, fileId: replaceFileId, purpose },
-            { fileId: uploaded.fileId },
-          );
+        if (existing) {
+          if (!replacement) {
+            throw new ConflictException(
+              `A ${purpose} attachment already exists. Replace the existing file.`,
+            );
+          }
+          const result = await attachments.update(existing.id, {
+            fileId: uploaded.fileId,
+          });
           if (!result.affected) {
             throw new NotFoundException('Attachment to replace was not found');
           }
-          return;
+          return true;
         }
 
-        if (
-          (await attachments.countBy({ estimateId })) >=
-          MAX_ESTIMATE_ATTACHMENTS
-        ) {
-          throw new ConflictException(
-            `An estimate can have at most ${MAX_ESTIMATE_ATTACHMENTS} attachments`,
-          );
+        if (replaceFileId) {
+          throw new NotFoundException('Attachment to replace was not found');
         }
         await attachments.save({
           estimateId,
           fileId: uploaded.fileId,
           purpose,
         });
+        await estimates.increment({ id: estimateId }, 'attachmentCounts', 1);
+        return false;
       });
     } catch (error) {
       await this.files.discardUpload(uploaded.fileId, actorId);
       throw error;
     }
     return {
-      message: replaceFileId
+      message: replaced
         ? 'Estimate attachment replaced successfully'
         : 'Estimate attachment uploaded successfully',
       status: 'success',

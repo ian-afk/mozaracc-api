@@ -58,7 +58,7 @@ export class EstimateAttachmentsController {
       request.user.id,
       purpose,
       file,
-      replaceFileId,
+      replaceFileId ? { fileId: replaceFileId } : undefined,
     );
   }
 
