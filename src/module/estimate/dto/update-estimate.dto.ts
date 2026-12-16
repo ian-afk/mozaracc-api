@@ -1,5 +1,4 @@
 import {
-  IsArray,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -36,12 +35,6 @@ export class UpdateEstimateDto extends PartialType(CreateEstimateDto) {
   @IsString({ each: true })
   @IsNotEmpty({ each: true })
   checkoutLink?: string | null;
-
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  attachments?: string[] | null;
 
   @IsString()
   @Matches(/^\d{1,10}(\.\d{1,2})?$/, {

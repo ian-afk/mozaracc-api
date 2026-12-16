@@ -4,7 +4,7 @@ import {
   MIME_BY_EXTENSION,
 } from '../../files/pipe/upload-validation.pipe';
 
-export const MAX_ESTIMATE_ATTACHMENTS = 5;
+export const MAX_ESTIMATE_ATTACHMENTS = 2;
 export const ESTIMATE_FILE_POLICY: FileUploadPolicy = {
   allowedMimeTypes: Object.values(MIME_BY_EXTENSION),
   unsupportedTypeMessage:

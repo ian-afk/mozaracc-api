@@ -26,7 +26,6 @@ export class EstimateService {
       industry: createEstimateDto.industry,
       software: createEstimateDto.software,
       noOfTransaction: createEstimateDto.noOfTransaction,
-      attachments: createEstimateDto.attachments,
       price: createEstimateDto.price,
       coreServices: createEstimateDto.coreServices,
       reportsNeeded: createEstimateDto.reportsNeeded,
@@ -78,11 +77,14 @@ export class EstimateService {
       ...updateEstimateDto,
       status: 'EDITED',
     });
+    if (updateEstimate.affected === 0) {
+      throw new NotFoundException(`Estimate ${id} not found`);
+    }
 
     return {
-      message: `Estimate updated successfully`,
+      message: 'Estimate updated successfully',
       status: 'success',
-      data: updateEstimate,
+      data: await this.findOneEstimate(id),
     };
   }
 
@@ -123,7 +125,9 @@ export class EstimateService {
     if (checkoutlink === null || checkoutlink === '')
       throw new BadRequestException(`Checkout link is required`);
 
-    await this.estimateAttch.upload(id, user.id, 'CONTRACT', file);
+    await this.estimateAttch.upload(id, user.id, 'CONTRACT', file, {
+      byPurpose: true,
+    });
     await this.estimateRepo.update(id, {
       status: 'APPROVED',
       checkoutLink: checkoutlink,
