@@ -78,11 +78,14 @@ export class EstimateService {
       ...updateEstimateDto,
       status: 'EDITED',
     });
+    if (updateEstimate.affected === 0) {
+      throw new NotFoundException(`Estimate ${id} not found`);
+    }
 
     return {
-      message: `Estimate updated successfully`,
+      message: 'Estimate updated successfully',
       status: 'success',
-      data: updateEstimate,
+      data: await this.findOneEstimate(id),
     };
   }
 
