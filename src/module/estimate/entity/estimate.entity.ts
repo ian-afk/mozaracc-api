@@ -65,10 +65,11 @@ export class Estimate {
   noOfTransaction!: number;
 
   @Column({
-    type: 'simple-json',
-    nullable: true,
+    type: 'tinyint',
+    unsigned: true,
+    default: 0,
   })
-  attachments!: string[] | null;
+  attachmentCounts!: number;
 
   @Column({
     type: 'simple-json',

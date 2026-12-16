@@ -37,12 +37,6 @@ export class CreateEstimateDto {
   @Max(4294967295)
   noOfTransaction!: number;
 
-  @IsOptional()
-  @IsArray()
-  @IsString({ each: true })
-  @IsNotEmpty({ each: true })
-  attachments?: string[] | null;
-
   @IsString()
   @Matches(/^\d{1,10}(\.\d{1,2})?$/, {
     message:
