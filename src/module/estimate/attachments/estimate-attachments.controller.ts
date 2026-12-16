@@ -1,9 +1,12 @@
 import {
   Controller,
+  DefaultValuePipe,
   Get,
   Param,
+  ParseEnumPipe,
   ParseUUIDPipe,
   Post,
+  Query,
   Req,
   Res,
   UploadedFile,
@@ -18,6 +21,11 @@ import { FILE_UPLOAD_OPTIONS } from '../../files/upload-options';
 import { streamDownload } from '../../files/file-download';
 import { EstimateAttachmentsGuard } from './estimate-attachments.guard';
 import { EstimateAttachmentsService } from './estimate-attachments.service';
+
+const uploadPurposes = {
+  CONTRACT: 'CONTRACT',
+  TRANSACTION: 'TRANSACTION',
+} as const;
 
 @Controller('estimate/:estimateId/attachments')
 @UseGuards(EstimateAttachmentsGuard)
@@ -35,13 +43,22 @@ export class EstimateAttachmentsController {
   upload(
     @Param('estimateId', ParseUUIDPipe) estimateId: string,
     @Req() request: Request & { user: AuthenticatedUser },
+    @Query(
+      'purpose',
+      new DefaultValuePipe(uploadPurposes.CONTRACT),
+      new ParseEnumPipe(uploadPurposes),
+    )
+    purpose: keyof typeof uploadPurposes,
     @UploadedFile() file?: Express.Multer.File,
+    @Query('replaceFileId', new ParseUUIDPipe({ optional: true }))
+    replaceFileId?: string,
   ) {
     return this.attachments.upload(
       estimateId,
       request.user.id,
-      'CONTRACT',
+      purpose,
       file,
+      replaceFileId,
     );
   }
 

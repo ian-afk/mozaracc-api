@@ -49,6 +49,7 @@ export class EstimateAttachmentsService {
     actorId: string,
     purpose: EstimateAttachment['purpose'],
     file?: Express.Multer.File,
+    replaceFileId?: string,
   ) {
     this.assertEditable(await this.requireEstimate(estimateId));
     const uploaded = await this.files.create(
@@ -65,6 +66,17 @@ export class EstimateAttachmentsService {
         if (!estimate) throw new NotFoundException('Estimate not found');
         this.assertEditable(estimate);
         const attachments = manager.getRepository(EstimateAttachment);
+
+        if (replaceFileId) {
+          const result = await attachments.update(
+            { estimateId, fileId: replaceFileId, purpose },
+            { fileId: uploaded.fileId },
+          );
+          if (!result.affected) {
+            throw new NotFoundException('Attachment to replace was not found');
+          }
+          return;
+        }
 
         if (
           (await attachments.countBy({ estimateId })) >=
@@ -85,7 +97,9 @@ export class EstimateAttachmentsService {
       throw error;
     }
     return {
-      message: 'Estimate attachment uploaded successfully',
+      message: replaceFileId
+        ? 'Estimate attachment replaced successfully'
+        : 'Estimate attachment uploaded successfully',
       status: 'success',
       data: uploaded,
     };
