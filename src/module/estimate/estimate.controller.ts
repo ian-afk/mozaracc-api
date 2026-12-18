@@ -84,7 +84,7 @@ export class EstimateController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() approve: { checkoutlink: string; contractfile: string },
     @UploadedFile()
-    file: Express.Multer.File,
+    file: Express.Multer.File | undefined,
   ) {
     const estimate = await this.estimateService.approvedEstimate(
       id,

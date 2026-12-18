@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Estimate } from './entity/estimate.entity';
-import { Not, Repository } from 'typeorm';
+import { In, Not, Repository } from 'typeorm';
 import { CreateEstimateDto } from './dto/create-estimate.dto';
 import { UpdateEstimateDto } from './dto/update-estimate.dto';
 import { ContractService } from '../contract/contract.service';
@@ -73,10 +73,10 @@ export class EstimateService {
   async update(id: string, updateEstimateDto: UpdateEstimateDto) {
     await this.findOneEstimate(id);
 
-    const updateEstimate = await this.estimateRepo.update(id, {
-      ...updateEstimateDto,
-      status: 'EDITED',
-    });
+    const updateEstimate = await this.estimateRepo.update(
+      { id, status: Not(In(['APPROVED', 'CANCELLED'])) },
+      { ...updateEstimateDto, status: 'EDITED' },
+    );
     if (updateEstimate.affected === 0) {
       throw new NotFoundException(`Estimate ${id} not found`);
     }
@@ -110,14 +110,14 @@ export class EstimateService {
   async approvedEstimate(
     id: string,
     checkoutlink: string,
-    file: Express.Multer.File,
+    file: Express.Multer.File | undefined,
     user: AuthenticatedUser,
   ) {
-    const estimate = await this.findOneEstimate(id);
+    const estimate = await this.findOne(id);
 
     await this.contractService.findOneContractEstimate(id);
 
-    const status = estimate.status.toLowerCase();
+    const status = estimate.data.status.toLowerCase();
     if (status === 'cancelled') {
       throw new BadRequestException(`Cannot approved cancelled estimate`);
     }
@@ -125,15 +125,25 @@ export class EstimateService {
     if (checkoutlink === null || checkoutlink === '')
       throw new BadRequestException(`Checkout link is required`);
 
-    await this.estimateAttch.upload(id, user.id, 'CONTRACT', file, {
-      byPurpose: true,
-    });
+    const hasContract = estimate.data.attachment.some(
+      (itme) => itme.purpose === 'CONTRACT',
+    );
+
+    if (file)
+      await this.estimateAttch.upload(id, user.id, 'CONTRACT', file, {
+        byPurpose: true,
+      });
+    else if (!hasContract) {
+      throw new BadRequestException('Contract is required');
+    }
+
     await this.estimateRepo.update(id, {
       status: 'APPROVED',
       checkoutLink: checkoutlink,
     });
+
     await this.contractService.create({
-      estimateId: estimate.id,
+      estimateId: estimate.data.id,
     });
     return {
       message: 'Contract successfully sent to client',
