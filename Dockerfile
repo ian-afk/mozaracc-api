@@ -1,6 +1,5 @@
 FROM node:24-alpine AS build
 
-ENV PUPPETEER_SKIP_DOWNLOAD=true
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -10,9 +9,6 @@ RUN npm run build:compile
 FROM node:24-alpine AS production
 
 ENV NODE_ENV=production
-ENV PUPPETEER_SKIP_DOWNLOAD=true
-ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
-RUN apk add --no-cache chromium font-dejavu
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
