@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Estimate } from './entity/estimate.entity';
-import { Not, Repository } from 'typeorm';
+import { In, Not, Repository } from 'typeorm';
 import { CreateEstimateDto } from './dto/create-estimate.dto';
 import { UpdateEstimateDto } from './dto/update-estimate.dto';
 import { ContractService } from '../contract/contract.service';
@@ -73,10 +73,10 @@ export class EstimateService {
   async update(id: string, updateEstimateDto: UpdateEstimateDto) {
     await this.findOneEstimate(id);
 
-    const updateEstimate = await this.estimateRepo.update(id, {
-      ...updateEstimateDto,
-      status: 'EDITED',
-    });
+    const updateEstimate = await this.estimateRepo.update(
+      { id, status: Not(In(['APPROVED', 'CANCELLED'])) },
+      { ...updateEstimateDto, status: 'EDITED' },
+    );
     if (updateEstimate.affected === 0) {
       throw new NotFoundException(`Estimate ${id} not found`);
     }
