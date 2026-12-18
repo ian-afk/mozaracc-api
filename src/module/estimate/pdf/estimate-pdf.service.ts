@@ -8,9 +8,20 @@ import { calculateEstimatePricing } from './estimate-pricing';
 
 const assets = join(__dirname, 'templates');
 const navy = '#0d2640';
-const muted = '#526274';
-const margin = 46;
-const gap = 14;
+const muted = '#666666';
+const ink = '#222222';
+const rule = '#cbd2db';
+const margin = 48;
+const gap = 12;
+const planColors: Partial<Record<string, string>> = {
+  Starter: '#051c65',
+  Essentials: '#811316',
+  Enterprise: '#1f5719',
+  Bronze: '#ab6644',
+  Silver: '#6d6d6d',
+  Gold: '#a36810',
+  Diamond: '#5d84b4',
+};
 const formatCurrency = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -32,7 +43,7 @@ export class EstimatePdfService {
   async generate(estimate: Estimate): Promise<Buffer> {
     const pdf = new PDFDocument({
       size: 'A4',
-      margin,
+      margins: { top: 35, right: margin, bottom: 48, left: margin },
       bufferPages: true,
       info: {
         Title: `${estimate.estimateNo} - Mozar Accounting`,
@@ -61,126 +72,209 @@ export class EstimatePdfService {
       dateStyle: 'long',
       timeZone: 'Asia/Manila',
     });
-    pdf.image(this.logo, margin, margin + 10, { width: 188 });
-    pdf.font('Bold').fontSize(20).fillColor(navy);
-    pdf.text('SERVICE ESTIMATE', margin, margin, { width, align: 'right' });
-    pdf.font('Regular').fontSize(9).fillColor(muted);
+    const headerTop = pdf.y;
+    pdf.image(this.logo, margin, headerTop + 15, { width: 196 });
+    pdf.font('Bold').fontSize(21).fillColor(navy);
+    pdf.text('SERVICE ESTIMATE', margin, headerTop, { width, align: 'right' });
+    pdf.y += 6;
+    pdf.font('Regular').fontSize(10).fillColor(muted);
     pdf.text(`Estimate No.: ${estimate.estimateNo}\nDate: ${date}`, {
       width,
       align: 'right',
       lineGap: 3,
     });
-    pdf.moveDown();
+    pdf.y += 10;
     pdf
       .moveTo(margin, pdf.y)
       .lineTo(margin + width, pdf.y)
+      .lineWidth(1.8)
       .strokeColor(navy)
       .stroke();
-    pdf.y += 18;
+    pdf.y += 16;
 
-    this.columns(pdf, ['PREPARED BY', 'PREPARED FOR'], width, 'Bold', 9, navy);
-    pdf.y += 4;
-    this.columns(
-      pdf,
+    const preparedTop = pdf.y;
+    const preparedWidth = (width - 26) / 2;
+    const prepared = [
       [
-        'Mozar Accounting\nOutsourced Accounting & Fractional CFO Services',
-        `${estimate.name}\nIndustry: ${estimate.industry}\nAccounting software: ${estimate.software}`,
+        'PREPARED BY',
+        'Mozar Accounting',
+        'Outsourced Accounting & Fractional CFO Services',
       ],
-      width,
-      'Regular',
-      10,
-      muted,
-    );
+      [
+        'PREPARED FOR',
+        estimate.name,
+        `Industry: ${estimate.industry}\nAccounting software: ${estimate.software}`,
+      ],
+    ];
+    let preparedBottom = preparedTop;
+    for (const [index, [label, name, details]] of prepared.entries()) {
+      const x = margin + index * (preparedWidth + 26);
+      pdf
+        .font('Bold')
+        .fontSize(9.5)
+        .fillColor(navy)
+        .text(label, x, preparedTop, { width: preparedWidth });
+      pdf
+        .fontSize(11)
+        .fillColor(ink)
+        .text(name, x, pdf.y + 3, { width: preparedWidth });
+      pdf
+        .font('Regular')
+        .fontSize(10)
+        .fillColor(muted)
+        .text(details, x, pdf.y + 3, { width: preparedWidth, lineGap: 2 });
+      preparedBottom = Math.max(preparedBottom, pdf.y);
+    }
+    pdf.x = margin;
+    pdf.y = preparedBottom;
     pdf.y += 20;
 
-    this.columns(
-      pdf,
+    const summary = [
       [
         'SELECTED PLAN',
-        'TRANSACTIONS / MONTH',
-        'CLIENT ANNUAL REVENUE',
-        'BILLING',
+        pricing?.plan.toUpperCase() ?? 'Not recorded',
+        planColors[pricing?.plan ?? ''] ?? ink,
       ],
-      width,
-      'Bold',
-      8,
-      muted,
-    );
-    pdf.y += 4;
-    this.columns(
-      pdf,
       [
-        pricing?.plan ?? 'Not recorded',
+        'TRANSACTIONS / MONTH',
         estimate.noOfTransaction.toLocaleString('en-US'),
-        estimate.clientAnnualRev || 'Not specified',
-        'Monthly subscription',
+        ink,
       ],
-      width,
-      'Bold',
-      10,
-      navy,
-    );
+      [
+        'CLIENT ANNUAL REVENUE',
+        estimate.clientAnnualRev || 'Not specified',
+        ink,
+      ],
+      ['BILLING', 'Monthly subscription', ink],
+    ];
+    const summaryTop = pdf.y;
+    const summaryWidth = (width - 24 - gap * 3) / 4;
+    pdf.font('Bold').fontSize(10);
+    const summaryHeight =
+      39 +
+      Math.max(
+        ...summary.map(([, value]) =>
+          pdf.heightOfString(value, { width: summaryWidth }),
+        ),
+      );
+    pdf
+      .roundedRect(margin, summaryTop, width, summaryHeight, 6)
+      .fill('#f1f3f6');
+    for (const [index, [label, value, color]] of summary.entries()) {
+      const x = margin + 12 + index * (summaryWidth + gap);
+      pdf
+        .fontSize(7)
+        .fillColor(muted)
+        .text(label, x, summaryTop + 12, { width: summaryWidth });
+      pdf
+        .fontSize(10)
+        .fillColor(color)
+        .text(value, x, summaryTop + 27, { width: summaryWidth });
+    }
+    pdf.x = margin;
+    pdf.y = summaryTop + summaryHeight;
     pdf.y += 22;
 
-    pdf.font('Bold').fontSize(13).fillColor(navy).text('Scope of Services');
-    pdf.y += 9;
+    this.sectionHeading(pdf, 'Scope of Services', width);
     const headers = ['CORE SERVICES', 'REPORTS', 'FRACTIONAL CFO SERVICES'];
     const services = [
       estimate.coreServices,
       estimate.reportsNeeded,
       estimate.cfoServices,
-    ].map((items) => (items?.length ? items : ['None selected']));
+    ].map((items) => (items?.length ? items : [null]));
     const rowCount = Math.max(...services.map((items) => items.length));
-
-    this.columns(pdf, headers, width, 'Bold', 8, navy);
-    pdf.y += 5;
-    for (let row = 0; row < rowCount; row++) {
-      const values = services.map((items) => items[row] ?? '');
-      pdf.font('Regular').fontSize(9);
-      const columnWidth = (width - 2 * gap) / 3;
-      const rowHeight = Math.max(
-        ...values.map((value) =>
-          pdf.heightOfString(value, { width: columnWidth }),
-        ),
-      );
-      if (pdf.y + rowHeight > pdf.page.maxY()) {
-        pdf.addPage();
-        this.columns(pdf, headers, width, 'Bold', 8, navy);
-        pdf.y += 5;
+    const columnWidth = (width - 2 * gap) / 3;
+    const drawScopeHeaders = () => {
+      const top = pdf.y;
+      for (const [index, header] of headers.entries()) {
+        const x = margin + index * (columnWidth + gap);
+        pdf.rect(x, top, columnWidth, 20).fill(navy);
+        pdf
+          .font('Bold')
+          .fontSize(7.2)
+          .fillColor('#ffffff')
+          .text(header, x + 7, top + 5, { width: columnWidth - 14 });
       }
-      this.columns(pdf, values, width, 'Regular', 9, muted);
-      pdf.y += 6;
+      return headers.map(() => top + 20);
+    };
+    let rowTops = drawScopeHeaders();
+    for (let row = 0; row < rowCount; row++) {
+      const values = services.map((items) => items[row]);
+      pdf.font('Regular').fontSize(7.2);
+      const heights = values.map((value) =>
+        value === undefined
+          ? 0
+          : 10 +
+            pdf.heightOfString(value ?? 'None selected', {
+              width: columnWidth - 21,
+            }),
+      );
+      if (
+        heights.some(
+          (height, index) =>
+            height && rowTops[index] + height > pdf.page.maxY(),
+        )
+      ) {
+        pdf.addPage();
+        rowTops = drawScopeHeaders();
+      }
+      for (const [index, value] of values.entries()) {
+        if (value === undefined) continue;
+        const x = margin + index * (columnWidth + gap);
+        const y = rowTops[index] + 5;
+        if (value !== null) {
+          pdf
+            .font('Bold')
+            .fontSize(7.2)
+            .fillColor('#2d6740')
+            .text('✓', x + 4, y, { lineBreak: false });
+        }
+        pdf
+          .font('Regular')
+          .fontSize(7.2)
+          .fillColor(value === null ? muted : ink)
+          .text(value ?? 'None selected', x + (value === null ? 3 : 18), y, {
+            width: columnWidth - 21,
+          });
+        rowTops[index] += heights[index];
+        pdf
+          .moveTo(x, rowTops[index])
+          .lineTo(x + columnWidth, rowTops[index])
+          .lineWidth(0.5)
+          .strokeColor(rule)
+          .stroke();
+      }
     }
 
-    if (pdf.y + 123 > pdf.page.maxY()) pdf.addPage();
-    pdf.y += 14;
-    pdf.font('Bold').fontSize(13).fillColor(navy).text('Estimated Fee');
-    const feeTop = pdf.y + 9;
-    pdf.roundedRect(margin, feeTop, width, 66, 5).fill(navy);
-    pdf.font('Bold').fontSize(11).fillColor('#ffffff');
+    pdf.x = margin;
+    pdf.y = Math.max(...rowTops) + 22;
+    if (pdf.y + 86 > pdf.page.maxY()) pdf.addPage();
+    this.sectionHeading(pdf, 'Estimated Fee', width);
+    const feeTop = pdf.y;
+    pdf.roundedRect(margin, feeTop, width, 59, 5).fill(navy);
+    pdf.font('Bold').fontSize(9).fillColor('#ffffff');
     const feePlan = pricing
       ? `${pricing.plan} Plan - Monthly Subscription`
       : 'Monthly Subscription';
-    pdf.text(feePlan, margin + 12, feeTop + 13, { width: 274 });
+    pdf.text(feePlan, margin + 16, feeTop + 15, { width: 268 });
     pdf
       .font('Regular')
-      .fontSize(8)
-      .text(feeDescription, margin + 12, pdf.y + 4, { width: 274 });
+      .fontSize(7)
+      .text(feeDescription, margin + 16, pdf.y + 5, { width: 268 });
     const feeText =
       pricing || hasSavedPrice
         ? `${formatCurrency.format(monthlyFee)} / mo`
         : 'Not specified';
     const feeRight = { width: 200, align: 'right' as const };
-    pdf
-      .font('Bold')
-      .fontSize(15)
-      .text(feeText, margin + width - 212, feeTop + 14, feeRight);
+    pdf.font('Bold').fontSize(20);
+    if (pdf.widthOfString(feeText) > feeRight.width) pdf.fontSize(16);
+    pdf.text(feeText, margin + width - 216, feeTop + 10, feeRight);
     pdf
       .font('Regular')
-      .fontSize(8)
+      .fontSize(7)
       .text('USD, billed monthly', { ...feeRight });
     pdf.x = margin;
-    pdf.y = feeTop + 84;
+    pdf.y = feeTop + 77;
 
     if (pdf.y + 94 > pdf.page.maxY()) pdf.addPage();
     pdf.font('Bold').fontSize(10).fillColor(navy).text('Notes & Terms');
@@ -194,7 +288,8 @@ export class EstimatePdfService {
     const { count } = pdf.bufferedPageRange();
     for (let page = 0; page < count; page++) {
       pdf.switchToPage(page);
-      const footer = `Mozar Accounting  |  Thank you for considering us as your accounting partner.  |  ${page + 1} / ${count}`;
+      const footer =
+        'Mozar Accounting | Thank you for considering us as your accounting partner.';
       pdf.font('Regular').fontSize(7).fillColor(muted);
       pdf.text(
         footer,
@@ -211,25 +306,19 @@ export class EstimatePdfService {
     return output;
   }
 
-  private columns(
+  private sectionHeading(
     pdf: PDFKit.PDFDocument,
-    values: string[],
+    title: string,
     width: number,
-    font: 'Regular' | 'Bold',
-    size: number,
-    color: string,
   ): void {
-    const top = pdf.y;
-    const columnWidth = (width - gap * (values.length - 1)) / values.length;
-    let bottom = top;
-    pdf.font(font).fontSize(size).fillColor(color);
-    for (const [index, value] of values.entries()) {
-      pdf.text(value, margin + index * (columnWidth + gap), top, {
-        width: columnWidth,
-      });
-      bottom = Math.max(bottom, pdf.y);
-    }
-    pdf.x = margin;
-    pdf.y = bottom;
+    pdf.font('Bold').fontSize(11).fillColor(navy).text(title);
+    const y = pdf.y + 4;
+    pdf
+      .moveTo(margin, y)
+      .lineTo(margin + width, y)
+      .lineWidth(0.6)
+      .strokeColor(rule)
+      .stroke();
+    pdf.y = y + 12;
   }
 }
