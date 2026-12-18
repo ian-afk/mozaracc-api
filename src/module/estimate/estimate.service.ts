@@ -96,14 +96,18 @@ export class EstimateService {
   }
 
   async cancelEstimate(id: string) {
-    const estimate = await this.findOneEstimate(id);
-
-    const updatedEstimate = await this.estimateRepo.save(estimate);
+    const result = await this.estimateRepo.update(
+      { id, status: Not('APPROVED') },
+      { status: 'CANCELLED' },
+    );
+    if (result.affected === 0) {
+      throw new NotFoundException('Estimate not found');
+    }
 
     return {
       message: 'Estimate cancelled successfully',
       status: 'success',
-      data: updatedEstimate,
+      data: await this.findOneEstimate(id),
     };
   }
 
