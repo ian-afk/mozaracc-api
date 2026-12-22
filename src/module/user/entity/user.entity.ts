@@ -8,6 +8,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { UserStatus } from '../enums/user.enum';
 
 @Entity('user')
 export class User {
@@ -39,6 +40,14 @@ export class User {
     nullable: true,
   })
   createdByUserId?: string | null;
+
+  @Column({
+    type: 'enum',
+    enumName: 'user_status',
+    enum: UserStatus,
+    default: UserStatus.ACTIVE,
+  })
+  status!: UserStatus;
 
   @CreateDateColumn()
   createdAt!: Date;
