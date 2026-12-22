@@ -10,6 +10,7 @@ import {
   Post,
   StreamableFile,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 
@@ -21,7 +22,11 @@ import type { AuthenticatedUser } from '../../core/auth/types/authenticated-user
 import { FileInterceptor } from '@nestjs/platform-express';
 import { FILE_UPLOAD_OPTIONS } from '../files/upload-options';
 import { EstimatePdfService } from './pdf/estimate-pdf.service';
+import { Role } from '../../core/auth/decorators/roles-user.decorator';
+import { RolesGuard } from '../../core/auth/guard/roles-auth.guard';
 
+@Role('admin')
+@UseGuards(RolesGuard)
 @Controller('estimate')
 export class EstimateController {
   constructor(
