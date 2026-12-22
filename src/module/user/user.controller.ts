@@ -1,7 +1,16 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  ParseEnumPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { Public } from '../../core/auth/decorators/public-route.decorator';
+
+import { UserStatus } from './enums/user.enum';
 
 @Controller('user')
 export class UserController {
@@ -14,9 +23,17 @@ export class UserController {
   }
 
   @Public()
-  @Post('register')
+  @Post('signup')
   registerUser(@Body() createUserDto: CreateUserDto) {
     const createdUser = this.userService.register(createUserDto);
     return createdUser;
+  }
+
+  @Get()
+  async getAllUser(
+    @Query('status', new ParseEnumPipe(UserStatus, { optional: true }))
+    status?: UserStatus,
+  ) {
+    return await this.userService.findAll(status);
   }
 }

@@ -45,8 +45,10 @@ export class UserService {
     };
   }
 
-  async findAll() {
-    const users = await this.userRepo.find();
+  async findAll(status?: UserStatus) {
+    const users = await this.userRepo.find({
+      where: status ? { status } : undefined,
+    });
     return {
       message: 'Retrieve all users successfully',
       status: 'success',
@@ -109,8 +111,16 @@ export class UserService {
     if (password !== confirmPassword) {
       throw new BadRequestException('Passwords do not match');
     }
+    const passwordLength = [...password].length;
+    if (passwordLength < 10 || passwordLength > 20) {
+      throw new BadRequestException(
+        'Password must be 10 to 20 characters long.',
+      );
+    }
     if (Buffer.byteLength(password, 'utf8') > 72) {
-      throw new BadRequestException('Password must be at most 72 bytes');
+      throw new BadRequestException(
+        'Password is too long. Try a shorter password.',
+      );
     }
     const existingUser = await this.userRepo.findOneBy({ email });
     if (existingUser) {
