@@ -5,6 +5,7 @@ import {
   CreateDateColumn,
   Entity,
   JoinColumn,
+  ManyToOne,
   OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
@@ -12,6 +13,7 @@ import {
 import { formatGenId } from '../../../utils/formatter-genid.utils';
 
 import { Estimate } from '../../estimate/entity/estimate.entity';
+import { User } from '../../user/entity/user.entity';
 import { contractStatus } from '../enums/contract-status.enum';
 
 @Entity('contract')
@@ -46,6 +48,16 @@ export class Contract {
 
   @Column({ type: 'varchar' })
   estimateId!: string;
+
+  @ManyToOne(() => User, {
+    nullable: true,
+    onDelete: 'RESTRICT',
+  })
+  @JoinColumn({ name: 'clientId' })
+  client!: User | null;
+
+  @Column({ type: 'uuid', nullable: true })
+  clientId!: string | null;
 
   @Column({ type: 'varchar', nullable: true })
   issuedDocumentKey!: string | null;

@@ -80,14 +80,14 @@ export class EstimateController {
       ...FILE_UPLOAD_OPTIONS,
       limits: {
         ...FILE_UPLOAD_OPTIONS.limits,
-        fields: 1,
+        fields: 2,
       },
     }),
   )
   async approvedEstimate(
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
-    @Body() approve: { checkoutlink: string; contractfile: string },
+    @Body() approve: { checkoutlink: string; clientId: string },
     @UploadedFile()
     file: Express.Multer.File | undefined,
   ) {
@@ -96,6 +96,7 @@ export class EstimateController {
       approve.checkoutlink,
       file,
       user,
+      approve.clientId,
     );
 
     return estimate;

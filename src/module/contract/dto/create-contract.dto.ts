@@ -11,6 +11,10 @@ export class CreateContractDto {
   @IsNotEmpty()
   estimateId!: string;
 
+  @IsUUID()
+  @IsNotEmpty()
+  clientId!: string;
+
   @IsOptional()
   @IsString()
   @IsNotEmpty()
