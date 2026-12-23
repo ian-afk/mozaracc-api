@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -64,6 +65,20 @@ export class ContractService {
   }
   async findOne(id: string) {
     const contract = await this.findOneContract(id);
+    return {
+      message: `Contract Retrieve successfully ${id}`,
+      status: 'success',
+      data: contract,
+    };
+  }
+
+  async findMyContractById(id: string, userId: string) {
+    const contract = await this.findOneContract(id);
+
+    if (contract.clientId !== userId) {
+      throw new ForbiddenException('You do not have access to this contract');
+    }
+
     return {
       message: `Contract Retrieve successfully ${id}`,
       status: 'success',

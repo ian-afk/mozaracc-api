@@ -1,4 +1,10 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  UseGuards,
+} from '@nestjs/common';
 import { ContractService } from './contract.service';
 import { CurrentUser } from '../../core/auth/decorators/current-user.decorator';
 import { RolesGuard } from '../../core/auth/guard/roles-auth.guard';
@@ -19,5 +25,13 @@ export class ContractController {
   @Get('my-contracts/')
   findAllByUser(@CurrentUser() user: AuthenticatedUser) {
     return this.contractService.findAllByUser(user.id);
+  }
+
+  @Get('my-contracts/:id')
+  findMyContractById(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return this.contractService.findMyContractById(id, user.id);
   }
 }
