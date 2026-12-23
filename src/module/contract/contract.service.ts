@@ -87,15 +87,18 @@ export class ContractService {
     };
   }
 
-  async findOneContractEstimate(id: string) {
-    const contract = await this.contractRepo.findOneBy({
-      estimateId: id,
-    });
+  hasContractForEstimate(estimateId: string, manager?: EntityManager) {
+    const contractRepo = manager?.getRepository(Contract) ?? this.contractRepo;
+    return contractRepo.existsBy({ estimateId });
+  }
 
-    if (contract)
-      throw new ConflictException('Estimate already have existing contract');
-
-    return contract;
+  async assertNoContractForEstimate(
+    estimateId: string,
+    manager?: EntityManager,
+  ) {
+    if (await this.hasContractForEstimate(estimateId, manager)) {
+      throw new ConflictException('Estimate already has an existing contract');
+    }
   }
   async update() {}
   async delete() {}

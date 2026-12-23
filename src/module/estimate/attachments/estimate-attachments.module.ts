@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ContractModule } from '../../contract/contract.module';
 import { FilesModule } from '../../files/files.module';
 import { Estimate } from '../entity/estimate.entity';
 import { EstimateAttachment } from './entity/estimate-attachment.entity';
@@ -10,6 +11,7 @@ import { EstimateAttachmentsGuard } from './estimate-attachments.guard';
 @Module({
   imports: [
     TypeOrmModule.forFeature([Estimate, EstimateAttachment]),
+    ContractModule,
     FilesModule,
   ],
   controllers: [EstimateAttachmentsController],

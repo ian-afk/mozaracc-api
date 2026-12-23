@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Estimate } from './entity/estimate.entity';
-import { In, Not, Repository } from 'typeorm';
+import { EntityManager, In, Not, Repository } from 'typeorm';
 import { isUUID } from 'class-validator';
 import { CreateEstimateDto } from './dto/create-estimate.dto';
 import { UpdateEstimateDto } from './dto/update-estimate.dto';
@@ -75,44 +75,56 @@ export class EstimateService {
   }
 
   async update(id: string, updateEstimateDto: UpdateEstimateDto) {
-    await this.findOneEstimate(id);
+    return this.estimateRepo.manager.transaction(async (manager) => {
+      await this.requireUnlockedEstimate(id, manager);
 
-    const updateEstimate = await this.estimateRepo.update(
-      { id, status: Not(In(['APPROVED', 'CANCELLED'])) },
-      { ...updateEstimateDto, status: 'EDITED' },
-    );
-    if (updateEstimate.affected === 0) {
-      throw new NotFoundException(`Estimate ${id} not found`);
-    }
+      const updateEstimate = await manager.update(
+        Estimate,
+        { id, status: Not(In(['APPROVED', 'CANCELLED'])) },
+        { ...updateEstimateDto, status: 'EDITED' },
+      );
+      if (updateEstimate.affected === 0) {
+        throw new NotFoundException(`Estimate ${id} not found`);
+      }
 
-    return {
-      message: 'Estimate updated successfully',
-      status: 'success',
-      data: await this.findOneEstimate(id),
-    };
+      return {
+        message: 'Estimate updated successfully',
+        status: 'success',
+        data: await manager.findOneByOrFail(Estimate, { id }),
+      };
+    });
   }
 
   async remove(id: string) {
-    await this.findOneEstimate(id);
+    return this.estimateRepo.manager.transaction(async (manager) => {
+      const estimate = await this.requireUnlockedEstimate(id, manager);
+      if (estimate.status.toUpperCase() === 'APPROVED') {
+        throw new NotFoundException('Estimate not found');
+      }
 
-    await this.estimateRepo.delete(id);
-    return `Estimate ID ${id} deleted successfully`;
+      await manager.delete(Estimate, id);
+      return `Estimate ID ${id} deleted successfully`;
+    });
   }
 
   async cancelEstimate(id: string) {
-    const result = await this.estimateRepo.update(
-      { id, status: Not('APPROVED') },
-      { status: 'CANCELLED' },
-    );
-    if (result.affected === 0) {
-      throw new NotFoundException('Estimate not found');
-    }
+    return this.estimateRepo.manager.transaction(async (manager) => {
+      await this.requireUnlockedEstimate(id, manager);
+      const result = await manager.update(
+        Estimate,
+        { id, status: Not('APPROVED') },
+        { status: 'CANCELLED' },
+      );
+      if (result.affected === 0) {
+        throw new NotFoundException('Estimate not found');
+      }
 
-    return {
-      message: 'Estimate cancelled successfully',
-      status: 'success',
-      data: await this.findOneEstimate(id),
-    };
+      return {
+        message: 'Estimate cancelled successfully',
+        status: 'success',
+        data: await manager.findOneByOrFail(Estimate, { id }),
+      };
+    });
   }
 
   async approvedEstimate(
@@ -124,7 +136,7 @@ export class EstimateService {
   ) {
     const estimate = await this.findOne(id);
 
-    await this.contractService.findOneContractEstimate(id);
+    await this.contractService.assertNoContractForEstimate(id);
 
     const status = estimate.data.status.toLowerCase();
     if (status === 'cancelled') {
@@ -170,6 +182,7 @@ export class EstimateService {
         );
       }
 
+      await this.contractService.assertNoContractForEstimate(id, manager);
       await this.contractService.create(
         { estimateId: estimate.data.id, clientId: client.id },
         manager,
@@ -179,5 +192,16 @@ export class EstimateService {
       message: 'Contract successfully sent to client',
       status: 'success',
     };
+  }
+
+  private async requireUnlockedEstimate(id: string, manager: EntityManager) {
+    const estimate = await manager.findOne(Estimate, {
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!estimate) throw new NotFoundException('Estimate not found');
+
+    await this.contractService.assertNoContractForEstimate(id, manager);
+    return estimate;
   }
 }
