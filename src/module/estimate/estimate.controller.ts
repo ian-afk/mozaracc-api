@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   StreamableFile,
   UploadedFile,
   UseGuards,
@@ -47,15 +48,22 @@ export class EstimateController {
   }
 
   @Get(':id')
-  findById(@Param('id') id: string) {
-    const getEstimate = this.estimateService.findOne(id);
+  findById(
+    @Param('id') id: string,
+    @Query('includeApproved') includeApproved?: string,
+  ) {
+    const getEstimate = this.estimateService.findOne(id, {
+      includeApproved: includeApproved === 'true',
+    });
     return getEstimate;
   }
 
   @Get(':id/pdf')
   @Header('Cache-Control', 'private, no-store')
   async viewPdf(@Param('id', ParseUUIDPipe) id: string) {
-    const estimate = await this.estimateService.findOneEstimate(id);
+    const estimate = await this.estimateService.findOneEstimate(id, {
+      includeApproved: true,
+    });
     const pdf = await this.estimatePdfService.generate(estimate);
     const filename =
       estimate.estimateNo.replace(/[^a-zA-Z0-9_-]+/g, '-') ||

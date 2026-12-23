@@ -55,17 +55,17 @@ export class EstimateService {
       data: estimates,
     };
   }
-  async findOneEstimate(id: string) {
+  async findOneEstimate(id: string, { includeApproved = false } = {}) {
     const estimate = await this.estimateRepo.findOne({
-      where: { id, status: Not('APPROVED') },
+      where: includeApproved ? { id } : { id, status: Not('APPROVED') },
     });
 
     if (!estimate) throw new NotFoundException(`Estimate not found`);
     return estimate;
   }
 
-  async findOne(id: string) {
-    const estimate = await this.findOneEstimate(id);
+  async findOne(id: string, { includeApproved = false } = {}) {
+    const estimate = await this.findOneEstimate(id, { includeApproved });
     const attachment = await this.estimateAttch.list(id);
     return {
       message: `Estimate Retrieve successfully ${id}`,

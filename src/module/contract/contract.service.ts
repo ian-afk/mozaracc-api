@@ -31,11 +31,12 @@ export class ContractService {
     };
   }
   async findAll() {
-    const contracts = await this.contractRepo.find({
-      relations: {
-        estimate: true,
-      },
-    });
+    const contracts = await this.contractRepo
+      .createQueryBuilder('contract')
+      .leftJoinAndSelect('contract.estimate', 'estimate')
+      .leftJoin('contract.client', 'client')
+      .addSelect(['client.name', 'client.companyName'])
+      .getMany();
     return {
       message: 'Contract Retrieve successfully',
       status: 'success',
