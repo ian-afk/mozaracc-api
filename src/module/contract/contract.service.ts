@@ -41,6 +41,21 @@ export class ContractService {
       data: contracts,
     };
   }
+
+  async findAllByUser(userId: string) {
+    const contracts = await this.contractRepo.find({
+      where: { clientId: userId },
+      relations: {
+        estimate: true,
+      },
+    });
+    return {
+      message: 'Contract Retrieve successfully',
+      status: 'success',
+      data: contracts,
+    };
+  }
+
   async findOneContract(id: string) {
     const contract = await this.contractRepo.findOneBy({ id });
     if (!contract) throw new NotFoundException(`Contract not found`);
