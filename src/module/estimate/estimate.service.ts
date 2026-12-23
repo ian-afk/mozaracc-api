@@ -158,15 +158,22 @@ export class EstimateService {
       throw new BadRequestException('Select an active client before sending.');
     }
 
-    const hasContract = estimate.data.attachment.some(
-      (itme) => itme.purpose === 'CONTRACT',
-    );
+    let issuedDocumentKey = estimate.data.attachment.find(
+      (attachment) => attachment.purpose === 'CONTRACT',
+    )?.fileId;
 
-    if (file)
-      await this.estimateAttch.upload(id, user.id, 'CONTRACT', file, {
-        byPurpose: true,
-      });
-    else if (!hasContract) {
+    if (file) {
+      const uploadedContract = await this.estimateAttch.upload(
+        id,
+        user.id,
+        'CONTRACT',
+        file,
+        { byPurpose: true },
+      );
+      issuedDocumentKey = uploadedContract.data.fileId;
+    }
+
+    if (!issuedDocumentKey) {
       throw new BadRequestException('Contract is required');
     }
 
@@ -184,7 +191,11 @@ export class EstimateService {
 
       await this.contractService.assertNoContractForEstimate(id, manager);
       await this.contractService.create(
-        { estimateId: estimate.data.id, clientId: client.id },
+        {
+          estimateId: estimate.data.id,
+          clientId: client.id,
+          issuedDocumentKey,
+        },
         manager,
       );
     });
