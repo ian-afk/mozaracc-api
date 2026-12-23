@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Contract } from './entity/contract.entity';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import { CreateContractDto } from './dto/create-contract.dto';
 
 @Injectable()
@@ -13,13 +13,15 @@ export class ContractService {
   constructor(
     @InjectRepository(Contract) private contractRepo: Repository<Contract>,
   ) {}
-  async create(createContractDto: CreateContractDto) {
-    const newContract = this.contractRepo.create({
+  async create(createContractDto: CreateContractDto, manager?: EntityManager) {
+    const contractRepo = manager?.getRepository(Contract) ?? this.contractRepo;
+    const newContract = contractRepo.create({
       estimateId: createContractDto.estimateId,
+      clientId: createContractDto.clientId,
       issuedDocumentKey: createContractDto.issuedDocumentKey,
     });
 
-    const contract = await this.contractRepo.save(newContract);
+    const contract = await contractRepo.save(newContract);
 
     return {
       message: 'Created Contract successfully',
