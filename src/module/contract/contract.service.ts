@@ -6,9 +6,10 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Contract } from './entity/contract.entity';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, IsNull, Repository } from 'typeorm';
 import { CreateContractDto } from './dto/create-contract.dto';
 import { FilesService } from '../files/files.service';
+import { contractStatus } from './enums/contract-status.enum';
 
 @Injectable()
 export class ContractService {
@@ -94,6 +95,71 @@ export class ContractService {
     return this.files.openForDownload(contract.issuedDocumentKey);
   }
 
+  async downloadSignedDocument(id: string) {
+    const contract = await this.findOneContract(id);
+    return this.openSignedDocument(contract.signedDocumentKey);
+  }
+
+  async downloadMySignedDocument(id: string, userId: string) {
+    const contract = await this.findOwnedContract(id, userId);
+    return this.openSignedDocument(contract.signedDocumentKey);
+  }
+
+  async uploadClientSignedDocument(
+    id: string,
+    userId: string,
+    file: Express.Multer.File | undefined,
+  ) {
+    const contract = await this.findOwnedContract(id, userId);
+    if (!contract.issuedDocumentKey) {
+      throw new ConflictException('The contract must be issued before signing');
+    }
+    if (
+      contract.status !== contractStatus.PENDING ||
+      contract.signedDocumentKey
+    ) {
+      throw new ConflictException(
+        'This contract is not accepting a signed document',
+      );
+    }
+
+    const { fileId } = await this.files.create(file, userId, {
+      allowedMimeTypes: ['application/pdf'],
+      unsupportedTypeMessage: 'The signed contract must be a PDF',
+    });
+
+    try {
+      const result = await this.contractRepo.update(
+        {
+          id,
+          clientId: userId,
+          issuedDocumentKey: contract.issuedDocumentKey,
+          signedDocumentKey: IsNull(),
+          status: contractStatus.PENDING,
+        },
+        { signedDocumentKey: fileId, status: contractStatus.FOR_CONFIRM },
+      );
+      if (result.affected !== 1) {
+        throw new ConflictException(
+          'This contract is not accepting a signed document',
+        );
+      }
+    } catch (error) {
+      await this.files.discardUpload(fileId, userId);
+      throw error;
+    }
+
+    return {
+      message: 'Signed contract submitted for confirmation',
+      status: 'success',
+      data: {
+        id,
+        signedDocumentKey: fileId,
+        status: contractStatus.FOR_CONFIRM,
+      },
+    };
+  }
+
   hasContractForEstimate(estimateId: string, manager?: EntityManager) {
     const contractRepo = manager?.getRepository(Contract) ?? this.contractRepo;
     return contractRepo.existsBy({ estimateId });
@@ -109,6 +175,14 @@ export class ContractService {
   }
   async update() {}
   async delete() {}
+
+  private openSignedDocument(fileId: string | null) {
+    if (!fileId) {
+      throw new NotFoundException('Signed contract document not found');
+    }
+
+    return this.files.openForDownload(fileId);
+  }
 
   private async findOwnedContract(id: string, userId: string) {
     const contract = await this.findOneContract(id);
