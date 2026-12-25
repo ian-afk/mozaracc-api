@@ -4,7 +4,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, EntityManager, Repository } from 'typeorm';
+import { ContractService } from '../../contract/contract.service';
 import { FilesService, toFileResponse } from '../../files/files.service';
 import { Estimate } from '../entity/estimate.entity';
 import { EstimateAttachment } from './entity/estimate-attachment.entity';
@@ -25,15 +26,23 @@ export class EstimateAttachmentsService {
     private readonly estimateAttch: Repository<EstimateAttachment>,
     private readonly files: FilesService,
     private readonly dataSource: DataSource,
+    private readonly contractService: ContractService,
   ) {}
 
   async list(estimateId: string) {
     const estimate = await this.requireEstimate(estimateId);
-    const links = await this.estimateAttch.find({
-      where: { estimateId },
-      relations: { file: true },
-      order: { createdAt: 'ASC', id: 'ASC' },
-    });
+    const [links, hasContract] = await Promise.all([
+      this.estimateAttch.find({
+        where: { estimateId },
+        relations: { file: true },
+        order: { createdAt: 'ASC', id: 'ASC' },
+      }),
+      this.contractService.hasContractForEstimate(estimateId),
+    ]);
+    const uploadPolicy = estimateUploadPolicy(
+      estimate.status,
+      estimate.attachmentCounts,
+    );
     return {
       message: 'Estimate attachments retrieved successfully',
       status: 'success',
@@ -42,10 +51,10 @@ export class EstimateAttachmentsService {
         purpose: link.purpose,
         downloadUrl: `/api/estimate/${estimateId}/attachments/${link.fileId}/download`,
       })),
-      uploadPolicy: estimateUploadPolicy(
-        estimate.status,
-        estimate.attachmentCounts,
-      ),
+      uploadPolicy: {
+        ...uploadPolicy,
+        canUpload: uploadPolicy.canUpload && !hasContract,
+      },
     };
   }
 
@@ -56,7 +65,7 @@ export class EstimateAttachmentsService {
     file?: Express.Multer.File,
     replacement?: AttachmentReplacement,
   ) {
-    this.assertEditable(await this.requireEstimate(estimateId));
+    await this.assertEditable(await this.requireEstimate(estimateId));
     const uploaded = await this.files.create(
       file,
       actorId,
@@ -71,7 +80,7 @@ export class EstimateAttachmentsService {
           lock: { mode: 'pessimistic_write' },
         });
         if (!estimate) throw new NotFoundException('Estimate not found');
-        this.assertEditable(estimate);
+        await this.assertEditable(estimate, manager);
         const attachments = manager.getRepository(EstimateAttachment);
         const replaceFileId =
           replacement && 'fileId' in replacement
@@ -138,7 +147,11 @@ export class EstimateAttachmentsService {
     return estimate;
   }
 
-  private assertEditable(estimate: Estimate) {
+  private async assertEditable(estimate: Estimate, manager?: EntityManager) {
+    await this.contractService.assertNoContractForEstimate(
+      estimate.id,
+      manager,
+    );
     if (['APPROVED', 'CANCELLED'].includes(estimate.status.toUpperCase()))
       throw new ConflictException(
         'Attachments cannot be added to an approved or cancelled estimate',
