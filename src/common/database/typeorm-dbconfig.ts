@@ -6,6 +6,7 @@ import { User } from '../../module/user/entity/user.entity';
 import { Contract } from '../../module/contract/entity/contract.entity';
 import { StoredFile } from '../../module/files/entities/stored-file.entity';
 import { EstimateAttachment } from '../../module/estimate/attachments/entity/estimate-attachment.entity';
+import { RefreshToken } from '../../core/auth/entity/refresh-token.entity';
 
 const config = databaseConfig();
 
@@ -16,7 +17,14 @@ export default new DataSource({
   username: config.database.username,
   password: config.database.password,
   database: config.database.database,
-  entities: [Estimate, User, Contract, StoredFile, EstimateAttachment],
+  entities: [
+    Estimate,
+    User,
+    Contract,
+    StoredFile,
+    EstimateAttachment,
+    RefreshToken,
+  ],
   synchronize: config.database.synchronize,
   migrations: [join(__dirname, 'migrations/*.{ts,js}')],
 });
