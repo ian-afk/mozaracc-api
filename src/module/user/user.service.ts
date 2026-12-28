@@ -112,10 +112,8 @@ export class UserService {
       throw new BadRequestException('Passwords do not match');
     }
     const passwordLength = [...password].length;
-    if (passwordLength < 10 || passwordLength > 20) {
-      throw new BadRequestException(
-        'Password must be 10 to 20 characters long.',
-      );
+    if (passwordLength < 8) {
+      throw new BadRequestException('Password must be 8 characters long.');
     }
     if (Buffer.byteLength(password, 'utf8') > 72) {
       throw new BadRequestException(

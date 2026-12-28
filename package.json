@@ -29,6 +29,7 @@
     "seed:super-admin:prod": "node dist/common/database/seeds/super-admin.seed.js"
   },
   "dependencies": {
+    "@google-cloud/recaptcha-enterprise": "^7.4.1",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^12.1.1",
     "@nestjs/core": "^11.0.1",

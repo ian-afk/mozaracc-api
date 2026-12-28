@@ -9,6 +9,8 @@ import {
 } from '@nestjs/common';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
+import { SignupDto } from './dto/sign-up.dto';
+import { SignupRecaptchaService } from './signup-recaptcha.service';
 import { Public } from '../../core/auth/decorators/public-route.decorator';
 import { RolesGuard } from '../../core/auth/guard/roles-auth.guard';
 import { Role } from '../../core/auth/decorators/roles-user.decorator';
@@ -16,7 +18,10 @@ import { UserStatus } from './enums/user.enum';
 
 @Controller('user')
 export class UserController {
-  constructor(private readonly userService: UserService) {}
+  constructor(
+    private readonly userService: UserService,
+    private readonly signupRecaptcha: SignupRecaptchaService,
+  ) {}
 
   @Post('create')
   createUser(@Body() createUserDto: CreateUserDto) {
@@ -26,9 +31,9 @@ export class UserController {
 
   @Public()
   @Post('signup')
-  registerUser(@Body() createUserDto: CreateUserDto) {
-    const createdUser = this.userService.register(createUserDto);
-    return createdUser;
+  async registerUser(@Body() { recaptchaToken, ...user }: SignupDto) {
+    await this.signupRecaptcha.verify(recaptchaToken);
+    return this.userService.register(user);
   }
 
   @UseGuards(RolesGuard)
