@@ -66,7 +66,10 @@ export class UserService {
     return {
       message: 'User created successfully',
       status: 'success',
-      data: user,
+      data: {
+        ...this.userResponse(user),
+        createdByUserId: user.createdByUserId,
+      },
     };
   }
 
@@ -393,16 +396,20 @@ export class UserService {
     return {
       message: 'User registered successfully',
       status: 'success' as const,
-      data: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        companyName: user.companyName,
-        userRole: user.userRole,
-        status: user.status,
-        createdAt: user.createdAt,
-        updatedAt: user.updatedAt,
-      },
+      data: this.userResponse(user),
+    };
+  }
+
+  private userResponse(user: User) {
+    return {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      companyName: user.companyName,
+      userRole: user.userRole,
+      status: user.status,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
     };
   }
 

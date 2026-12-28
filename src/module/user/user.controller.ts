@@ -24,6 +24,8 @@ export class UserController {
     private readonly signupRecaptcha: SignupRecaptchaService,
   ) {}
 
+  @UseGuards(RolesGuard)
+  @Role('admin')
   @Post('create')
   createUser(@Body() createUserDto: CreateUserDto) {
     const createdUser = this.userService.create(createUserDto);
