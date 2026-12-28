@@ -19,9 +19,11 @@ export class LoginController {
   @Post('login')
   async login(
     @CurrentUser() user: AuthenticatedUser,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    return await this.loginService.login(user, res);
+    const previousRefreshToken: unknown = req.cookies?.refreshToken;
+    return this.loginService.login(user, res, previousRefreshToken);
   }
 
   @Public()

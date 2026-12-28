@@ -12,6 +12,8 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../../module/user/entity/user.entity';
 import { JwtStrategy } from './strategy/jwt.strategy';
 import { RefreshToken } from './entity/refresh-token.entity';
+import { LogoutService } from './logout/logout.service';
+import { LogoutController } from './logout/logout.controller';
 
 @Module({
   imports: [
@@ -33,7 +35,13 @@ import { RefreshToken } from './entity/refresh-token.entity';
       inject: [ConfigService],
     }),
   ],
-  providers: [AuthService, LocalStrategy, LoginService, JwtStrategy],
-  controllers: [AuthController, LoginController],
+  providers: [
+    AuthService,
+    LocalStrategy,
+    LoginService,
+    JwtStrategy,
+    LogoutService,
+  ],
+  controllers: [AuthController, LoginController, LogoutController],
 })
 export class AuthModule {}
