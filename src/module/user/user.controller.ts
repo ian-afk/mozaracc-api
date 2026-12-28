@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { SignupDto } from './dto/sign-up.dto';
@@ -33,6 +34,8 @@ export class UserController {
   }
 
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5 } })
   @Post('signup')
   async registerUser(@Body() { recaptchaToken, ...user }: SignupDto) {
     await this.signupRecaptcha.verify(recaptchaToken);
@@ -40,12 +43,16 @@ export class UserController {
   }
 
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 10 } })
   @Post('signup/resend-code')
   resendSignupCode(@Body() { signupId }: PendingSignupIdDto) {
     return this.userService.resendSignupCode(signupId);
   }
 
   @Public()
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 15 } })
   @Post('signup/verify')
   verifySignup(@Body() { signupId, verificationCode }: VerifySignupDto) {
     return this.userService.verifySignup(signupId, verificationCode);

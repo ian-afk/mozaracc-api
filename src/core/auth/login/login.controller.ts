@@ -1,4 +1,5 @@
 import { Body, Controller, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { LocalAuthGuard } from '../guard/local-auth.guard';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../types/authenticated-user.type';
@@ -15,7 +16,8 @@ export class LoginController {
   constructor(private readonly loginService: LoginService) {}
 
   @Public()
-  @UseGuards(LocalAuthGuard)
+  @UseGuards(ThrottlerGuard, LocalAuthGuard)
+  @Throttle({ default: { limit: 10 } })
   @Post('login')
   async login(
     @CurrentUser() user: AuthenticatedUser,
