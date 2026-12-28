@@ -33,6 +33,12 @@ export class PendingSignup {
   expiresAt!: Date;
 
   @Column({ type: 'datetime', precision: 3, nullable: true })
+  codeExpiresAt!: Date | null;
+
+  @Column({ type: 'datetime', precision: 3, nullable: true })
+  resendAvailableAt!: Date | null;
+
+  @Column({ type: 'datetime', precision: 3, nullable: true })
   codeSentAt!: Date | null;
 
   @Column({ type: 'int', unsigned: true, default: 0 })

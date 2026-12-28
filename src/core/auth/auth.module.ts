@@ -10,6 +10,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from '../../module/user/entity/user.entity';
+import { PendingSignup } from '../../module/user/entity/pending-signup.entity';
 import { JwtStrategy } from './strategy/jwt.strategy';
 import { RefreshToken } from './entity/refresh-token.entity';
 import { LogoutService } from './logout/logout.service';
@@ -19,7 +20,7 @@ import { LogoutController } from './logout/logout.controller';
   imports: [
     UserModule,
     PassportModule,
-    TypeOrmModule.forFeature([User, RefreshToken]),
+    TypeOrmModule.forFeature([User, RefreshToken, PendingSignup]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({

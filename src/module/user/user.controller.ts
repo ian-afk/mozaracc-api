@@ -10,6 +10,7 @@ import {
 import { UserService } from './user.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { SignupDto } from './dto/sign-up.dto';
+import { PendingSignupIdDto, VerifySignupDto } from './dto/verify-sign-up.dto';
 import { SignupRecaptchaService } from './signup-recaptcha.service';
 import { Public } from '../../core/auth/decorators/public-route.decorator';
 import { RolesGuard } from '../../core/auth/guard/roles-auth.guard';
@@ -33,7 +34,19 @@ export class UserController {
   @Post('signup')
   async registerUser(@Body() { recaptchaToken, ...user }: SignupDto) {
     await this.signupRecaptcha.verify(recaptchaToken);
-    return this.userService.register(user);
+    return this.userService.startSignup(user);
+  }
+
+  @Public()
+  @Post('signup/resend-code')
+  resendSignupCode(@Body() { signupId }: PendingSignupIdDto) {
+    return this.userService.resendSignupCode(signupId);
+  }
+
+  @Public()
+  @Post('signup/verify')
+  verifySignup(@Body() { signupId, verificationCode }: VerifySignupDto) {
+    return this.userService.verifySignup(signupId, verificationCode);
   }
 
   @UseGuards(RolesGuard)
