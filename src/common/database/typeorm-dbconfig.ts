@@ -7,6 +7,7 @@ import { Contract } from '../../module/contract/entity/contract.entity';
 import { StoredFile } from '../../module/files/entities/stored-file.entity';
 import { EstimateAttachment } from '../../module/estimate/attachments/entity/estimate-attachment.entity';
 import { RefreshToken } from '../../core/auth/entity/refresh-token.entity';
+import { PendingSignup } from '../../module/user/entity/pending-signup.entity';
 
 const config = databaseConfig();
 
@@ -24,6 +25,7 @@ export default new DataSource({
     StoredFile,
     EstimateAttachment,
     RefreshToken,
+    PendingSignup,
   ],
   synchronize: config.database.synchronize,
   migrations: [join(__dirname, 'migrations/*.{ts,js}')],
