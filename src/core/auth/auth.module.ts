@@ -4,6 +4,7 @@ import { UserModule } from '../../module/user/user.module';
 import { PassportModule } from '@nestjs/passport';
 import { LocalStrategy } from './strategy/local.strategy';
 import { AuthController } from './auth.controller';
+import { LoginAttemptLimiter } from './login/login-attempt-limiter';
 import { LoginService } from './login/login.service';
 import { LoginController } from './login/login.controller';
 import { JwtModule } from '@nestjs/jwt';
@@ -39,6 +40,7 @@ import { LogoutController } from './logout/logout.controller';
   providers: [
     AuthService,
     LocalStrategy,
+    LoginAttemptLimiter,
     LoginService,
     JwtStrategy,
     LogoutService,

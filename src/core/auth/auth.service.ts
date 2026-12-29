@@ -19,6 +19,7 @@ import { ResponseUser } from './types/response-user.type';
 import { AuthenticatedUser } from './types/authenticated-user.type';
 import { JwtService } from '@nestjs/jwt';
 import { AccessTokenPayload } from './types/accesstoken-payload.type';
+import { LoginAttemptLimiter } from './login/login-attempt-limiter';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -30,6 +31,7 @@ export class AuthService implements OnModuleInit {
     @InjectRepository(PendingSignup)
     private readonly pendingSignups: Repository<PendingSignup>,
     private readonly config: ConfigService,
+    private readonly loginAttempts: LoginAttemptLimiter,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -58,6 +60,7 @@ export class AuthService implements OnModuleInit {
         where: { email },
         select: {
           id: true,
+          email: true,
           password: true,
           expiresAt: true,
           codeExpiresAt: true,
@@ -65,9 +68,21 @@ export class AuthService implements OnModuleInit {
       }),
     ]);
 
-    const passwordMatches = await bcrypt.compare(
-      password,
-      user?.password ?? pending?.password ?? this.missingLoginPasswordHash,
+    const credential = user ?? pending;
+    const account = (credential?.email ?? email)
+      .trim()
+      .normalize()
+      .toLowerCase();
+    const passwordMatches = await this.loginAttempts.checkPassword(
+      account,
+      async () => {
+        const matches = await bcrypt.compare(
+          password,
+          credential?.password ?? this.missingLoginPasswordHash,
+        );
+        return credential !== null && matches;
+      },
+      user !== null,
     );
     if (!passwordMatches) {
       throw new UnauthorizedException('Invalid email or password');
