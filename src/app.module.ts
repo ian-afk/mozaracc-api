@@ -9,6 +9,7 @@ import { AuthModule } from './core/auth/auth.module';
 
 import databaseConfig from './config/database.config';
 import { APP_GUARD } from '@nestjs/core';
+import { minutes, ThrottlerModule } from '@nestjs/throttler';
 import { JwtAuthGuard } from './core/auth/guard/jwt-auth.guard';
 import { ContractModule } from './module/contract/contract.module';
 import { FilesModule } from './module/files/files.module';
@@ -19,6 +20,7 @@ import { FilesModule } from './module/files/files.module';
       isGlobal: true,
       load: [databaseConfig],
     }),
+    ThrottlerModule.forRoot([{ ttl: minutes(1), limit: 10, blockDuration: 0 }]),
     DatabaseModule,
     EstimateModule,
     UserModule,

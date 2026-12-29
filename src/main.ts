@@ -1,9 +1,16 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const trustedProxyAddresses = process.env.TRUSTED_PROXY_ADDRESSES?.split(',')
+    .map((address) => address.trim())
+    .filter(Boolean);
+  if (trustedProxyAddresses?.length) {
+    app.set('trust proxy', trustedProxyAddresses);
+  }
   app.use(cookieParser());
   app.setGlobalPrefix('api');
 
