@@ -146,6 +146,7 @@ export class UserService {
         'Password is too long. Try a shorter password.',
       );
     }
+    this.getMaxSignupVerificationAttempts();
     const pendingLifetimeMs = this.getSignupLifetimeMs(
       'DEFAULT_PENDING_SIGNUP_LIFETIME_MINUTES',
     );
@@ -418,6 +419,9 @@ export class UserService {
       this.configSerivce.get<string>('MAX_SIGNUP_VERIFICATION_ATTEMPTS'),
     );
     if (!Number.isSafeInteger(attempts) || attempts < 1) {
+      this.logger.error(
+        'MAX_SIGNUP_VERIFICATION_ATTEMPTS must be a positive whole number.',
+      );
       throw new ServiceUnavailableException(
         'Sign-up is temporarily unavailable.',
       );

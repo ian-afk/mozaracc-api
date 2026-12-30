@@ -7,8 +7,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "build:compile": "nest build",
-    "build:seed": "npm run seed:super-admin:prod",
-    "build": "npm run build:compile && npm run migration:run:prod && npm run build:seed",
+    "build": "npm run build:compile && npm run migration:run:prod",
     "build:deploy": "npm run build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "typeorm": "ts-node -r tsconfig-paths/register ./node_modules/typeorm/cli.js",
