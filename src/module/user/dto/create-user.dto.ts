@@ -1,4 +1,10 @@
-import { IsEmail, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateUserDto {
   @IsNotEmpty({ message: 'Email is required' })
@@ -7,10 +13,12 @@ export class CreateUserDto {
 
   @IsNotEmpty({ message: 'Name is required' })
   @IsString()
+  @MaxLength(255, { message: 'Name must be 255 characters or fewer.' })
   name!: string;
 
   @IsString()
   @IsNotEmpty()
+  @MaxLength(255, { message: 'Company name must be 255 characters or fewer.' })
   companyName!: string;
 
   @IsString()
