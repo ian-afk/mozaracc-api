@@ -3,6 +3,7 @@ import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
+import { parseCorsOrigins } from './config/cors-origins';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const trustedProxyAddresses = process.env.TRUSTED_PROXY_ADDRESSES?.split(',')
@@ -21,10 +22,7 @@ async function bootstrap() {
     }),
   );
 
-  const allowedOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter(Boolean);
+  const allowedOrigins = parseCorsOrigins(process.env.CORS_ORIGINS);
   if (allowedOrigins.length > 0) {
     app.enableCors({ origin: allowedOrigins, credentials: true });
   }

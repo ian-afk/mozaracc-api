@@ -17,6 +17,7 @@ import { isUUID } from 'class-validator';
 import { User } from '../../../module/user/entity/user.entity';
 import { UserStatus } from '../../../module/user/enums/user.enum';
 import { lockRefreshTokenOwner } from '../lock-refresh-token-owner';
+import { authCookieOptions } from '../auth-cookie-options';
 
 @Injectable()
 export class LoginService {
@@ -62,14 +63,10 @@ export class LoginService {
       throw new ConflictException('The session changed. Please log in again.');
     }
 
-    res.cookie('accessToken', accessToken, {
-      secure: true,
-      httpOnly: true,
-    });
+    res.cookie('accessToken', accessToken, authCookieOptions);
 
     res.cookie('refreshToken', refreshToken, {
-      secure: true,
-      httpOnly: true,
+      ...authCookieOptions,
       maxAge: this.refreshTokenLifetimeMs,
     });
 
@@ -128,14 +125,10 @@ export class LoginService {
     if (!newRefreshToken) {
       throw new UnauthorizedException('Invalid refresh token');
     }
-    res.cookie('accessToken', accessToken, {
-      httpOnly: true,
-      secure: true,
-    });
+    res.cookie('accessToken', accessToken, authCookieOptions);
 
     res.cookie('refreshToken', newRefreshToken, {
-      httpOnly: true,
-      secure: true,
+      ...authCookieOptions,
       maxAge: this.refreshTokenLifetimeMs,
     });
     return {

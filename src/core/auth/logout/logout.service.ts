@@ -6,6 +6,7 @@ import type { Response } from 'express';
 import { Repository } from 'typeorm';
 import { RefreshToken } from '../entity/refresh-token.entity';
 import { lockRefreshTokenOwner } from '../lock-refresh-token-owner';
+import { authCookieOptions } from '../auth-cookie-options';
 
 @Injectable()
 export class LogoutService {
@@ -37,9 +38,8 @@ export class LogoutService {
   }
 
   private clearAuthCookies(res: Response) {
-    const cookieOptions = { httpOnly: true, secure: true };
-    res.clearCookie('accessToken', cookieOptions);
-    res.clearCookie('refreshToken', cookieOptions);
+    res.clearCookie('accessToken', authCookieOptions);
+    res.clearCookie('refreshToken', authCookieOptions);
   }
 
   private async revokeRefreshToken(refreshToken: unknown) {
