@@ -10,6 +10,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../../module/user/entity/user.entity';
+import { UserStatus } from '../../module/user/enums/user.enum';
 import { PendingSignup } from '../../module/user/entity/pending-signup.entity';
 import { Repository } from 'typeorm';
 
@@ -20,6 +21,7 @@ import { AuthenticatedUser } from './types/authenticated-user.type';
 import { JwtService } from '@nestjs/jwt';
 import { AccessTokenPayload } from './types/accesstoken-payload.type';
 import { LoginAttemptLimiter } from './login/login-attempt-limiter';
+import { SignupVerificationRequiredException } from './login/signup-verification-required.exception';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -54,7 +56,13 @@ export class AuthService implements OnModuleInit {
     const [user, pending] = await Promise.all([
       this.userRepo.findOne({
         where: { email },
-        select: { id: true, email: true, password: true, userRole: true },
+        select: {
+          id: true,
+          email: true,
+          password: true,
+          userRole: true,
+          status: true,
+        },
       }),
       this.pendingSignups.findOne({
         where: { email },
@@ -69,6 +77,7 @@ export class AuthService implements OnModuleInit {
     ]);
 
     const credential = user ?? pending;
+    const isActiveUser = user?.status === UserStatus.ACTIVE;
     const account = (credential?.email ?? email)
       .trim()
       .normalize()
@@ -80,9 +89,9 @@ export class AuthService implements OnModuleInit {
           password,
           credential?.password ?? this.missingLoginPasswordHash,
         );
-        return credential !== null && matches;
+        return matches && (user ? isActiveUser : pending !== null);
       },
-      user !== null,
+      isActiveUser,
     );
     if (!passwordMatches) {
       throw new UnauthorizedException('Invalid email or password');
@@ -101,14 +110,11 @@ export class AuthService implements OnModuleInit {
         });
       }
 
-      throw new ForbiddenException({
-        statusCode: HttpStatus.FORBIDDEN,
-        code: 'SIGNUP_VERIFICATION_REQUIRED',
-        message: 'Please verify your email to finish signing up.',
-        signupId: pending.id,
-        expiresAt: pending.expiresAt,
-        codeExpiresAt: pending.codeExpiresAt ?? pending.expiresAt,
-      });
+      throw new SignupVerificationRequiredException(
+        pending.id,
+        pending.expiresAt,
+        pending.codeExpiresAt ?? pending.expiresAt,
+      );
     }
 
     throw new UnauthorizedException('Invalid email or password');
@@ -123,6 +129,7 @@ export class AuthService implements OnModuleInit {
 
     if (!userDetail) throw new NotFoundException('User not found');
 
+    delete verifyToken.sessionVersion;
     return {
       message: 'You are authenticated',
       status: 'success',

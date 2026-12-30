@@ -1,8 +1,9 @@
-import { IsString, IsUUID, Matches } from 'class-validator';
+import { IsOptional, IsString, IsUUID, Matches } from 'class-validator';
 
 export class PendingSignupIdDto {
+  @IsOptional()
   @IsUUID('4')
-  signupId!: string;
+  signupId?: string;
 }
 
 export class VerifySignupDto extends PendingSignupIdDto {

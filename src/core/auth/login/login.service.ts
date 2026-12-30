@@ -15,7 +15,10 @@ import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import { isUUID } from 'class-validator';
 import { User } from '../../../module/user/entity/user.entity';
+import { UserStatus } from '../../../module/user/enums/user.enum';
 import { lockRefreshTokenOwner } from '../lock-refresh-token-owner';
+import { authCookieOptions } from '../auth-cookie-options';
+import type { AccessTokenPayload } from '../types/accesstoken-payload.type';
 
 @Injectable()
 export class LoginService {
@@ -45,30 +48,20 @@ export class LoginService {
     res: Response,
     previousRefreshToken?: unknown,
   ) {
-    const payload = {
-      email: user.email,
-      sub: user.id,
-      userRole: user.userRole,
-    };
-
-    const accessToken = await this.jwtService.signAsync(payload);
     const previousToken = await this.findPreviousRefreshToken(
       user.id,
       previousRefreshToken,
     );
-    const refreshToken = await this.createRefreshToken(user.id, previousToken);
-    if (!refreshToken) {
+    const session = await this.createSession(user, previousToken);
+    if (!session) {
       throw new ConflictException('The session changed. Please log in again.');
     }
+    const { accessToken, refreshToken } = session;
 
-    res.cookie('accessToken', accessToken, {
-      secure: true,
-      httpOnly: true,
-    });
+    res.cookie('accessToken', accessToken, authCookieOptions);
 
     res.cookie('refreshToken', refreshToken, {
-      secure: true,
-      httpOnly: true,
+      ...authCookieOptions,
       maxAge: this.refreshTokenLifetimeMs,
     });
 
@@ -110,31 +103,19 @@ export class LoginService {
       },
     });
 
-    if (!user) {
+    if (user?.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
-    const accessToken = await this.jwtService.signAsync({
-      sub: user.id,
-      email: user.email,
-      userRole: user.userRole,
-    });
-
-    const newRefreshToken = await this.createRefreshToken(
-      storedToken.userId,
-      storedToken,
-    );
-    if (!newRefreshToken) {
+    const session = await this.createSession(user, storedToken);
+    if (!session) {
       throw new UnauthorizedException('Invalid refresh token');
     }
-    res.cookie('accessToken', accessToken, {
-      httpOnly: true,
-      secure: true,
-    });
+    const { accessToken, refreshToken: newRefreshToken } = session;
+    res.cookie('accessToken', accessToken, authCookieOptions);
 
     res.cookie('refreshToken', newRefreshToken, {
-      httpOnly: true,
-      secure: true,
+      ...authCookieOptions,
       maxAge: this.refreshTokenLifetimeMs,
     });
     return {
@@ -158,10 +139,11 @@ export class LoginService {
     if (await bcrypt.compare(secret, token.tokenHash)) return token;
   }
 
-  private async createRefreshToken(
-    userId: string,
+  private async createSession(
+    user: AuthenticatedUser,
     previousToken?: RefreshToken,
   ) {
+    const userId = user.id;
     const tokenId = crypto.randomUUID();
     const secret = crypto.randomBytes(32).toString('hex');
     const refreshToken = `${tokenId}.${secret}`;
@@ -176,7 +158,10 @@ export class LoginService {
     };
 
     return this.refreshRepo.manager.transaction(async (manager) => {
-      await lockRefreshTokenOwner(manager, userId);
+      const owner = await lockRefreshTokenOwner(manager, userId);
+      if (owner.status !== UserStatus.ACTIVE) {
+        throw new UnauthorizedException();
+      }
       const tokens = manager.getRepository(RefreshToken);
       if (previousToken) {
         const result = await tokens.update(
@@ -186,8 +171,15 @@ export class LoginService {
         if (result.affected !== 1) return null;
       }
 
+      const payload: AccessTokenPayload = {
+        sub: userId,
+        email: user.email,
+        userRole: user.userRole,
+        sessionVersion: owner.sessionVersion,
+      };
+      const accessToken = await this.jwtService.signAsync(payload);
       await tokens.save(newToken);
-      return refreshToken;
+      return { accessToken, refreshToken };
     });
   }
 }

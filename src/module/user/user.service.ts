@@ -172,6 +172,9 @@ export class UserService {
       ),
       secret: this.configSerivce.get<string>('SIGNUP_CODE_SECRET'),
     });
+    const resendAvailableAt = new Date(
+      Math.min(now.getTime() + resendCooldownMs, expiresAt.getTime()),
+    );
 
     const pendingSignup = {
       id,
@@ -182,9 +185,7 @@ export class UserService {
       verificationCodeHash,
       expiresAt,
       codeExpiresAt,
-      resendAvailableAt: new Date(
-        Math.min(now.getTime() + resendCooldownMs, expiresAt.getTime()),
-      ),
+      resendAvailableAt,
       codeSentAt: null,
       verificationAttempts: 0,
     };
@@ -220,8 +221,23 @@ export class UserService {
       id,
       expiresAt,
       codeExpiresAt,
+      resendAvailableAt,
       'Sign-up pending email verification.',
     );
+  }
+
+  async getSignupSession(signupId: string) {
+    const pending = await this.pendingSignups.findOne({
+      where: { id: signupId },
+      select: { expiresAt: true, codeExpiresAt: true, resendAvailableAt: true },
+    });
+    if (!pending || pending.expiresAt.getTime() <= Date.now()) return null;
+
+    return {
+      expiresAt: pending.expiresAt,
+      codeExpiresAt: pending.codeExpiresAt ?? pending.expiresAt,
+      resendAvailableAt: pending.resendAvailableAt,
+    };
   }
 
   async resendSignupCode(signupId: string) {
@@ -283,15 +299,16 @@ export class UserService {
           secret: this.configSerivce.get<string>('SIGNUP_CODE_SECRET'),
           previousHash: pending.verificationCodeHash,
         });
+        const resendAvailableAt = new Date(
+          Math.min(
+            now.getTime() + resendCooldownMs,
+            pending.expiresAt.getTime(),
+          ),
+        );
         await pendingSignups.update(pending.id, {
           codeExpiresAt,
           verificationCodeHash,
-          resendAvailableAt: new Date(
-            Math.min(
-              now.getTime() + resendCooldownMs,
-              pending.expiresAt.getTime(),
-            ),
-          ),
+          resendAvailableAt,
           codeSentAt: null,
         });
 
@@ -300,13 +317,20 @@ export class UserService {
           expiresAt: pending.expiresAt,
           code,
           codeExpiresAt,
+          resendAvailableAt,
           verificationCodeHash,
         };
       },
     );
 
-    const { email, expiresAt, code, codeExpiresAt, verificationCodeHash } =
-      delivery;
+    const {
+      email,
+      expiresAt,
+      code,
+      codeExpiresAt,
+      resendAvailableAt,
+      verificationCodeHash,
+    } = delivery;
     try {
       await this.signupEmail.sendVerificationCode(email, code, codeExpiresAt);
     } catch (error) {
@@ -319,6 +343,7 @@ export class UserService {
       signupId,
       expiresAt,
       codeExpiresAt,
+      resendAvailableAt,
       'Verification code sent. Check your email to finish signing up.',
     );
   }
@@ -505,12 +530,13 @@ export class UserService {
     signupId: string,
     expiresAt: Date,
     codeExpiresAt: Date,
+    resendAvailableAt: Date,
     message: string,
   ) {
     return {
       message,
       status: 'pending_verification' as const,
-      data: { signupId, expiresAt, codeExpiresAt },
+      data: { signupId, expiresAt, codeExpiresAt, resendAvailableAt },
     };
   }
 }

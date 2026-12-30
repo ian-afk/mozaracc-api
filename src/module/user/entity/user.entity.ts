@@ -49,6 +49,9 @@ export class User {
   })
   status!: UserStatus;
 
+  @Column({ type: 'int', unsigned: true, default: 0, select: false })
+  sessionVersion!: number;
+
   @CreateDateColumn()
   createdAt!: Date;
 
