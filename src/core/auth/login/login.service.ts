@@ -15,6 +15,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import { isUUID } from 'class-validator';
 import { User } from '../../../module/user/entity/user.entity';
+import { UserStatus } from '../../../module/user/enums/user.enum';
 import { lockRefreshTokenOwner } from '../lock-refresh-token-owner';
 
 @Injectable()
@@ -110,7 +111,7 @@ export class LoginService {
       },
     });
 
-    if (!user) {
+    if (user?.status !== UserStatus.ACTIVE) {
       throw new UnauthorizedException('Invalid refresh token');
     }
 
@@ -176,7 +177,10 @@ export class LoginService {
     };
 
     return this.refreshRepo.manager.transaction(async (manager) => {
-      await lockRefreshTokenOwner(manager, userId);
+      const owner = await lockRefreshTokenOwner(manager, userId);
+      if (owner.status !== UserStatus.ACTIVE) {
+        throw new UnauthorizedException();
+      }
       const tokens = manager.getRepository(RefreshToken);
       if (previousToken) {
         const result = await tokens.update(

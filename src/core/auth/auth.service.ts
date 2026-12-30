@@ -10,6 +10,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { User } from '../../module/user/entity/user.entity';
+import { UserStatus } from '../../module/user/enums/user.enum';
 import { PendingSignup } from '../../module/user/entity/pending-signup.entity';
 import { Repository } from 'typeorm';
 
@@ -55,7 +56,13 @@ export class AuthService implements OnModuleInit {
     const [user, pending] = await Promise.all([
       this.userRepo.findOne({
         where: { email },
-        select: { id: true, email: true, password: true, userRole: true },
+        select: {
+          id: true,
+          email: true,
+          password: true,
+          userRole: true,
+          status: true,
+        },
       }),
       this.pendingSignups.findOne({
         where: { email },
@@ -70,6 +77,7 @@ export class AuthService implements OnModuleInit {
     ]);
 
     const credential = user ?? pending;
+    const isActiveUser = user?.status === UserStatus.ACTIVE;
     const account = (credential?.email ?? email)
       .trim()
       .normalize()
@@ -81,9 +89,9 @@ export class AuthService implements OnModuleInit {
           password,
           credential?.password ?? this.missingLoginPasswordHash,
         );
-        return credential !== null && matches;
+        return matches && (user ? isActiveUser : pending !== null);
       },
-      user !== null,
+      isActiveUser,
     );
     if (!passwordMatches) {
       throw new UnauthorizedException('Invalid email or password');
