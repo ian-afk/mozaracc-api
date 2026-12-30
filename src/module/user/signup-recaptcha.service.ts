@@ -11,6 +11,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 
 const SIGNUP_ACTION = 'signup';
+const ASSESSMENT_TIMEOUT_MS = 5000;
+type Assessment = protos.google.cloud.recaptchaenterprise.v1.IAssessment;
 
 @Injectable()
 export class SignupRecaptchaService implements OnModuleDestroy {
@@ -26,6 +28,7 @@ export class SignupRecaptchaService implements OnModuleDestroy {
 
     const projectId = this.config.get<string>('RECAPTCHA_PROJECT_ID')?.trim();
     const siteKey = this.config.get<string>('RECAPTCHA_SITE_KEY')?.trim();
+    const apiKey = this.config.get<string>('RECAPTCHA_API_KEY')?.trim();
     const minimumScore = Number(
       this.config.get<string>('RECAPTCHA_MIN_SCORE')?.trim() || '0.5',
     );
@@ -45,18 +48,21 @@ export class SignupRecaptchaService implements OnModuleDestroy {
       throw new ServiceUnavailableException(unavailableMessage);
     }
 
-    let assessment: protos.google.cloud.recaptchaenterprise.v1.IAssessment;
+    const event = { token, siteKey, expectedAction: SIGNUP_ACTION };
+    let assessment: Assessment;
     try {
-      const client = (this.client ??= new RecaptchaEnterpriseServiceClient());
-      [assessment] = await client.createAssessment(
-        {
-          parent: client.projectPath(projectId),
-          assessment: {
-            event: { token, siteKey, expectedAction: SIGNUP_ACTION },
+      if (apiKey) {
+        assessment = await this.createRestAssessment(projectId, apiKey, event);
+      } else {
+        const client = (this.client ??= new RecaptchaEnterpriseServiceClient());
+        [assessment] = await client.createAssessment(
+          {
+            parent: client.projectPath(projectId),
+            assessment: { event },
           },
-        },
-        { timeout: 5000 },
-      );
+          { timeout: ASSESSMENT_TIMEOUT_MS },
+        );
+      }
     } catch {
       this.logger.error('Google reCAPTCHA assessment request failed.');
       throw new ServiceUnavailableException(unavailableMessage);
@@ -74,6 +80,39 @@ export class SignupRecaptchaService implements OnModuleDestroy {
         'Sign-up verification failed. Please try again.',
       );
     }
+  }
+
+  private async createRestAssessment(
+    projectId: string,
+    apiKey: string,
+    event: protos.google.cloud.recaptchaenterprise.v1.IEvent,
+  ): Promise<Assessment> {
+    const url = `https://recaptchaenterprise.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/assessments`;
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': apiKey,
+      },
+      body: JSON.stringify({ event }),
+      redirect: 'error',
+      signal: AbortSignal.timeout(ASSESSMENT_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      await response.body?.cancel();
+      throw new Error('Google rejected the assessment request.');
+    }
+
+    const assessment: unknown = await response.json();
+    if (
+      !assessment ||
+      typeof assessment !== 'object' ||
+      Array.isArray(assessment)
+    ) {
+      throw new Error('Google returned an invalid assessment.');
+    }
+    return assessment;
   }
 
   async onModuleDestroy(): Promise<void> {
