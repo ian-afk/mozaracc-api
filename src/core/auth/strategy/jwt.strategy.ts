@@ -40,12 +40,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: AccessTokenPayload) {
-    if (typeof payload.sub !== 'string' || !payload.sub) {
+    const { sub, sessionVersion = 0 } = payload;
+    if (
+      typeof sub !== 'string' ||
+      !sub ||
+      !Number.isSafeInteger(sessionVersion) ||
+      sessionVersion < 0
+    ) {
       throw new UnauthorizedException();
     }
     const active = await this.userRepo.existsBy({
-      id: payload.sub,
+      id: sub,
       status: UserStatus.ACTIVE,
+      sessionVersion,
     });
     if (!active) throw new UnauthorizedException();
 

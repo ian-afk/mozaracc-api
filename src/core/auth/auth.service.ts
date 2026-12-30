@@ -129,6 +129,7 @@ export class AuthService implements OnModuleInit {
 
     if (!userDetail) throw new NotFoundException('User not found');
 
+    delete verifyToken.sessionVersion;
     return {
       message: 'You are authenticated',
       status: 'success',

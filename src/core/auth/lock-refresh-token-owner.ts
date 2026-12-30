@@ -8,7 +8,7 @@ export async function lockRefreshTokenOwner(
 ) {
   // Serialize token issuance and account-wide revocation on the same row.
   const user = await manager.findOne(User, {
-    select: { id: true, status: true },
+    select: { id: true, status: true, sessionVersion: true },
     where: { id: userId },
     lock: { mode: 'pessimistic_write' },
   });

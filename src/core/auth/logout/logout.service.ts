@@ -7,6 +7,7 @@ import { Repository } from 'typeorm';
 import { RefreshToken } from '../entity/refresh-token.entity';
 import { lockRefreshTokenOwner } from '../lock-refresh-token-owner';
 import { authCookieOptions } from '../auth-cookie-options';
+import { User } from '../../../module/user/entity/user.entity';
 
 @Injectable()
 export class LogoutService {
@@ -26,6 +27,7 @@ export class LogoutService {
   async signoutAll(userId: string, res: Response) {
     await this.refreshRepo.manager.transaction(async (manager) => {
       await lockRefreshTokenOwner(manager, userId);
+      await manager.increment(User, { id: userId }, 'sessionVersion', 1);
       await manager.update(
         RefreshToken,
         { userId, revoked: false },
