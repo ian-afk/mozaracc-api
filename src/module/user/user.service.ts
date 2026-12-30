@@ -138,8 +138,15 @@ export class UserService {
       throw new BadRequestException('Passwords do not match');
     }
     const passwordLength = [...password].length;
-    if (passwordLength < 8) {
-      throw new BadRequestException('Password must be 8 characters long.');
+    if (
+      passwordLength < 9 ||
+      !/\p{Lu}/u.test(password) ||
+      !/\p{Nd}/u.test(password) ||
+      !/[\p{P}\p{S}]/u.test(password)
+    ) {
+      throw new BadRequestException(
+        'Use at least 9 characters, including an uppercase letter, a number, and a special character.',
+      );
     }
     if (Buffer.byteLength(password, 'utf8') > 72) {
       throw new BadRequestException(
