@@ -20,6 +20,7 @@ import { AuthenticatedUser } from './types/authenticated-user.type';
 import { JwtService } from '@nestjs/jwt';
 import { AccessTokenPayload } from './types/accesstoken-payload.type';
 import { LoginAttemptLimiter } from './login/login-attempt-limiter';
+import { SignupVerificationRequiredException } from './login/signup-verification-required.exception';
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -101,14 +102,11 @@ export class AuthService implements OnModuleInit {
         });
       }
 
-      throw new ForbiddenException({
-        statusCode: HttpStatus.FORBIDDEN,
-        code: 'SIGNUP_VERIFICATION_REQUIRED',
-        message: 'Please verify your email to finish signing up.',
-        signupId: pending.id,
-        expiresAt: pending.expiresAt,
-        codeExpiresAt: pending.codeExpiresAt ?? pending.expiresAt,
-      });
+      throw new SignupVerificationRequiredException(
+        pending.id,
+        pending.expiresAt,
+        pending.codeExpiresAt ?? pending.expiresAt,
+      );
     }
 
     throw new UnauthorizedException('Invalid email or password');
