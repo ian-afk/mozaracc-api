@@ -68,18 +68,33 @@ export class SignupRecaptchaService implements OnModuleDestroy {
       throw new ServiceUnavailableException(unavailableMessage);
     }
 
+    const tokenProperties = assessment.tokenProperties;
     const score = assessment.riskAnalysis?.score;
-    if (
-      assessment.tokenProperties?.valid !== true ||
-      assessment.tokenProperties.action !== SIGNUP_ACTION ||
-      typeof score !== 'number' ||
-      !Number.isFinite(score) ||
-      score < minimumScore
-    ) {
-      throw new ForbiddenException(
-        'Sign-up verification failed. Please try again.',
-      );
+    let rejection: string;
+    if (tokenProperties?.valid !== true) {
+      const reason = tokenProperties?.invalidReason;
+      const invalidReason =
+        (typeof reason === 'string' && /^[A-Z_]{1,40}$/.test(reason)) ||
+        (typeof reason === 'number' && Number.isSafeInteger(reason))
+          ? reason
+          : 'unavailable';
+      rejection = `invalid token (Google reason: ${invalidReason})`;
+    } else if (tokenProperties.action !== SIGNUP_ACTION) {
+      rejection = 'action mismatch';
+    } else if (typeof score !== 'number' || !Number.isFinite(score)) {
+      rejection = 'missing or invalid score';
+    } else if (score < minimumScore) {
+      rejection = `score ${score} below minimum ${minimumScore}`;
+    } else {
+      return;
     }
+
+    this.logger.warn(
+      `Google reCAPTCHA signup assessment rejected: ${rejection}.`,
+    );
+    throw new ForbiddenException(
+      'Sign-up verification failed. Please try again.',
+    );
   }
 
   private async createRestAssessment(
