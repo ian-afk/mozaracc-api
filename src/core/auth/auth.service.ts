@@ -135,6 +135,7 @@ export class AuthService implements OnModuleInit {
       status: 'success',
       authenticated: true,
       ...verifyToken,
+      name: userDetail.name,
     };
   }
 }
